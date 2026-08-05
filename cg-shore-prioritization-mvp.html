@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CG-SHORE Prioritization</title>
+<style>
+:root{
+  --suite-bg:#11100f;
+  --blue:#0078d4;
+  --blue-dark:#005a9e;
+  --page-bg:#f8f7f6;
+  --panel:#ffffff;
+  --border-light:#edebe9;
+  --border-dark:#d2d0ce;
+  --text:#323130;
+  --text-muted:#605e5c;
+  --success:#107c10;
+  --success-bg:#dff6dd;
+  --warning:#ffb900;
+  --warning-bg:#fff4ce;
+  --risk:#a4262c;
+  --risk-bg:#fde7e9;
+  --blue-bg:#deecf9;
+  --gray-bg:#f3f2f1;
+  --purple:#6b2fa3;
+  --purple-bg:#f3e8fd;
+}
+*{box-sizing:border-box;}
+html,body{
+  height:100%;
+  margin:0;
+  padding:0;
+  font-family:"Segoe UI","Segoe UI Web",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;
+  font-size:14px;
+  color:var(--text);
+  background:var(--page-bg);
+  -webkit-font-smoothing:antialiased;
+}
+button, input, textarea, select{font-family:inherit;font-size:inherit;color:inherit;}
+button{cursor:pointer;}
+ul{margin:0;padding:0;}
+li{list-style:none;}
+a{color:var(--blue);text-decoration:none;cursor:pointer;}
+a:hover{text-decoration:underline;}
+svg.ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block;}
+
+/* ===== App shell ===== */
+#appShell{display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+
+/* ===== Suite header ===== */
+.suite-header{
+  height:48px;min-height:48px;
+  background:var(--suite-bg);
+  color:#ffffff;
+  display:flex;
+  align-items:center;
+  padding:0 8px;
+  gap:4px;
+  z-index:30;
+}
+.suite-btn{
+  background:transparent;border:none;color:#ffffff;
+  width:40px;height:40px;display:flex;align-items:center;justify-content:center;
+  border-radius:2px;opacity:0.9;
+}
+.suite-btn:hover{background:rgba(255,255,255,0.1);opacity:1;}
+.suite-divider{width:1px;height:24px;background:rgba(255,255,255,0.2);margin:0 4px;}
+.suite-title{
+  font-size:15px;font-weight:600;white-space:nowrap;padding:0 4px;
+  display:flex;align-items:center;gap:8px;
+}
+.suite-title small{font-weight:400;color:rgba(255,255,255,0.65);font-size:12px;}
+.suite-search{
+  flex:1;display:flex;justify-content:center;padding:0 16px;
+}
+.suite-search-box{
+  width:100%;max-width:520px;height:32px;background:rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.25);border-radius:2px;
+  display:flex;align-items:center;padding:0 8px;gap:6px;color:rgba(255,255,255,0.85);
+}
+.suite-search-box:focus-within{background:#ffffff;color:var(--text);border-color:#ffffff;}
+.suite-search-box:focus-within svg{stroke:var(--text-muted);}
+.suite-search-box input{
+  background:transparent;border:none;outline:none;color:inherit;width:100%;font-size:14px;
+}
+.suite-search-box input::placeholder{color:rgba(255,255,255,0.6);}
+.suite-search-box:focus-within input::placeholder{color:var(--text-muted);}
+.suite-actions{display:flex;align-items:center;gap:2px;margin-left:auto;}
+.avatar{
+  width:28px;height:28px;border-radius:50%;background:#5b5fc7;color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;
+  margin-left:6px;border:none;
+}
+
+/* ===== Breadcrumb bar ===== */
+.breadcrumb-bar{
+  height:40px;min-height:40px;background:var(--panel);border-bottom:1px solid var(--border-light);
+  display:flex;align-items:center;padding:0 16px;gap:6px;font-size:14px;color:var(--text);
+  z-index:20;
+}
+.crumb{display:flex;align-items:center;gap:6px;color:var(--text-muted);}
+.crumb.current{color:var(--text);font-weight:600;}
+.crumb-btn{background:none;border:none;padding:2px 4px;color:inherit;font:inherit;font-weight:inherit;border-radius:2px;}
+.crumb-btn:hover{background:var(--gray-bg);text-decoration:underline;}
+.crumb-sep{color:var(--border-dark);display:flex;align-items:center;}
+.crumb-chevron{background:none;border:none;color:var(--text-muted);display:flex;align-items:center;padding:2px;border-radius:2px;}
+.crumb-chevron:hover{background:var(--gray-bg);}
+
+/* ===== Command bar ===== */
+.command-bar{
+  min-height:44px;background:#faf9f8;border-bottom:1px solid var(--border-light);
+  display:flex;align-items:center;padding:4px 10px;gap:2px;flex-wrap:wrap;
+}
+.cmd-btn{
+  background:transparent;border:1px solid transparent;border-radius:2px;
+  display:flex;align-items:center;gap:6px;padding:6px 10px;color:var(--text);
+  font-size:13px;line-height:1;
+}
+.cmd-btn svg{stroke:var(--blue-dark);}
+.cmd-btn:hover{background:var(--gray-bg);border-color:var(--border-dark);}
+.cmd-btn:disabled, .cmd-btn.disabled{opacity:0.38;pointer-events:none;}
+.cmd-btn.primary{color:var(--blue-dark);font-weight:600;}
+.cmd-sep{width:1px;height:24px;background:var(--border-dark);margin:0 6px;}
+.cmd-selected-label{color:var(--text-muted);font-size:12px;margin-left:6px;padding:0 6px;}
+
+/* ===== Body layout ===== */
+.app-body{flex:1;display:flex;overflow:hidden;}
+
+/* ===== Sitemap ===== */
+.sitemap{
+  width:240px;min-width:240px;background:#faf9f8;border-right:1px solid var(--border-light);
+  display:flex;flex-direction:column;overflow:hidden;transition:width .15s ease,min-width .15s ease;
+}
+.sitemap.collapsed{width:48px;min-width:48px;}
+.sitemap-head{
+  height:40px;display:flex;align-items:center;padding:0 8px;gap:8px;border-bottom:1px solid var(--border-light);
+}
+.sitemap-head .app-icon{
+  width:24px;height:24px;border-radius:4px;background:var(--blue);color:#fff;display:flex;
+  align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none;
+}
+.sitemap-head .app-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sitemap.collapsed .app-name, .sitemap.collapsed .sitemap-group-title, .sitemap.collapsed .sitemap-item span.label, .sitemap.collapsed .area-btn span.label{display:none;}
+.collapse-toggle{margin-left:auto;background:none;border:none;color:var(--text-muted);display:flex;padding:4px;border-radius:2px;flex:none;}
+.collapse-toggle:hover{background:var(--gray-bg);}
+.sitemap.collapsed .collapse-toggle{margin-left:0;}
+.sitemap-scroll{flex:1;overflow-y:auto;padding:8px 0;}
+.sitemap-group-title{
+  font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;
+  padding:12px 16px 4px;
+}
+.sitemap-item{
+  display:flex;align-items:center;gap:10px;padding:7px 16px;color:var(--text);cursor:pointer;
+  border-left:3px solid transparent;font-size:13px;
+}
+.sitemap-item svg{stroke:var(--text-muted);flex:none;}
+.sitemap-item:hover{background:var(--gray-bg);}
+.sitemap-item.active{background:var(--blue-bg);border-left-color:var(--blue);font-weight:600;}
+.sitemap-item.active svg{stroke:var(--blue-dark);}
+.sitemap.collapsed .sitemap-item{justify-content:center;padding:9px 0;}
+.sitemap-footer{border-top:1px solid var(--border-light);padding:6px;display:flex;flex-direction:column;gap:2px;}
+.area-btn{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:2px;border:none;background:none;
+  color:var(--text-muted);font-size:13px;text-align:left;width:100%;
+}
+.area-btn svg{stroke:var(--text-muted);flex:none;}
+.area-btn:hover{background:var(--gray-bg);}
+.area-btn.active{background:var(--suite-bg);color:#fff;}
+.area-btn.active svg{stroke:#fff;}
+.sitemap.collapsed .area-btn{justify-content:center;}
+
+/* ===== Main content ===== */
+.main-content{flex:1;overflow-y:auto;background:var(--page-bg);}
+.view-pad{padding:16px 20px 40px;}
+
+/* ===== View toolbar / grid title ===== */
+.view-toolbar{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;}
+.view-title{font-size:20px;font-weight:600;color:var(--text);}
+.view-count{font-size:13px;color:var(--text-muted);}
+.view-sub{font-size:13px;color:var(--text-muted);margin:-4px 0 12px;}
+
+/* ===== Chart panel ===== */
+.chart-panel{background:var(--panel);border:1px solid var(--border-light);border-radius:2px;padding:14px 16px;margin-bottom:14px;}
+.chart-panel-title{font-size:13px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:10px;}
+.chart-row{display:flex;align-items:center;gap:10px;padding:4px 0;font-size:13px;}
+.chart-label{width:190px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);}
+.chart-track{flex:1;height:14px;background:var(--gray-bg);border-radius:2px;overflow:hidden;}
+.chart-fill{height:100%;background:var(--blue);border-radius:2px;}
+.chart-value{width:70px;text-align:right;flex:none;color:var(--text-muted);font-variant-numeric:tabular-nums;}
+
+/* ===== Data grid ===== */
+.grid-wrap{background:var(--panel);border:1px solid var(--border-light);border-radius:2px;overflow-x:auto;}
+table.data-grid{width:100%;border-collapse:collapse;font-size:13px;min-width:720px;}
+table.data-grid thead th{
+  position:sticky;top:0;background:#faf9f8;border-bottom:1px solid var(--border-dark);
+  text-align:left;padding:8px 12px;font-weight:600;color:var(--text);white-space:nowrap;z-index:1;
+}
+table.data-grid td{padding:8px 12px;border-bottom:1px solid var(--border-light);vertical-align:middle;color:var(--text);}
+table.data-grid tbody tr{background:var(--panel);}
+table.data-grid tbody tr.clickable:hover{background:#f3f9fd;cursor:pointer;}
+table.data-grid tbody tr.selected{background:var(--blue-bg);}
+table.data-grid .chk-col{width:32px;padding:8px 6px 8px 12px;}
+table.data-grid input[type="checkbox"]{width:14px;height:14px;}
+.row-link{color:var(--blue);font-weight:600;}
+.row-link:hover{text-decoration:underline;}
+.muted{color:var(--text-muted);}
+.num-cell{font-variant-numeric:tabular-nums;}
+tr.group-row td{
+  background:#eef3f8;font-weight:700;color:var(--blue-dark);padding:7px 12px;
+  border-top:1px solid var(--border-dark);border-bottom:1px solid var(--border-dark);font-size:12.5px;
+  text-transform:uppercase;letter-spacing:.03em;
+}
+tr.funding-line-row td{
+  background:#fff4ce;font-weight:700;color:#8a6d00;padding:7px 12px;text-align:center;
+  border-top:2px solid var(--warning);border-bottom:2px solid var(--warning);font-size:12.5px;
+}
+tr.below-line{opacity:0.72;}
+
+/* ===== Badges ===== */
+.badge{display:inline-block;padding:2px 9px;border-radius:2px;font-size:12px;font-weight:600;white-space:nowrap;}
+.badge-funded{background:var(--success-bg);color:var(--success);}
+.badge-prioritized{background:var(--blue-bg);color:var(--blue-dark);}
+.badge-unprioritized{background:var(--gray-bg);color:var(--text-muted);}
+.badge-risk-low{background:var(--success-bg);color:var(--success);}
+.badge-risk-medium{background:var(--warning-bg);color:#8a6d00;}
+.badge-risk-high{background:var(--risk-bg);color:var(--risk);}
+.badge-active{background:var(--success-bg);color:var(--success);}
+.badge-doc{padding:2px 6px;border-radius:2px;font-size:11px;font-weight:700;margin-right:6px;}
+.badge-pdf{background:var(--risk-bg);color:var(--risk);}
+.badge-xls{background:var(--success-bg);color:var(--success);}
+.badge-doc-word{background:var(--blue-bg);color:var(--blue-dark);}
+.badge-one{background:var(--purple-bg);color:var(--purple);}
+.badge-status-current{background:var(--success-bg);color:var(--success);}
+.badge-status-draft{background:var(--warning-bg);color:#8a6d00;}
+.badge-status-final{background:var(--success-bg);color:var(--success);}
+.badge-status-review{background:var(--blue-bg);color:var(--blue-dark);}
+.badge-status-notstarted{background:var(--gray-bg);color:var(--text-muted);}
+
+/* ===== Record shell ===== */
+.record-header{background:var(--panel);border-bottom:1px solid var(--border-light);padding:14px 22px 0;}
+.record-eyebrow{font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:6px;margin-bottom:4px;}
+.back-link{display:flex;align-items:center;gap:4px;color:var(--blue);font-size:12px;background:none;border:none;padding:0;margin-bottom:8px;}
+.back-link:hover{text-decoration:underline;}
+.record-title-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:12px;}
+.record-title{font-size:22px;font-weight:600;color:var(--text);}
+.record-title .num{color:var(--text-muted);font-weight:400;margin-right:8px;}
+.record-summary{display:flex;gap:28px;flex-wrap:wrap;padding-bottom:14px;}
+.summary-item{display:flex;flex-direction:column;gap:2px;}
+.summary-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em;}
+.summary-value{font-size:14px;font-weight:600;color:var(--text);}
+
+/* ===== BPF ===== */
+.bpf{display:flex;background:#eef6fc;border-bottom:1px solid var(--border-light);padding:0 16px;overflow-x:auto;}
+.bpf-stage{
+  position:relative;display:flex;align-items:center;gap:8px;padding:10px 26px 10px 34px;
+  background:#dbe9f5;color:var(--blue-dark);font-size:13px;font-weight:600;white-space:nowrap;
+  margin-right:2px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%,14px 50%);
+  border:none;min-width:170px;justify-content:center;
+}
+.bpf-stage:first-child{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);padding-left:20px;}
+.bpf-stage .stage-num{
+  width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,0.6);color:var(--blue-dark);
+  display:flex;align-items:center;justify-content:center;font-size:11px;flex:none;
+}
+.bpf-stage.complete{background:#c9ecc7;color:var(--success);}
+.bpf-stage.complete .stage-num{background:var(--success);color:#fff;}
+.bpf-stage.active{background:var(--blue);color:#fff;}
+.bpf-stage.active .stage-num{background:#fff;color:var(--blue-dark);}
+.bpf-stage.future{background:#e7e5e3;color:var(--text-muted);}
+.bpf-stage.future .stage-num{background:#fff;color:var(--text-muted);}
+
+/* ===== Tabs ===== */
+.tabs{display:flex;background:var(--panel);border-bottom:1px solid var(--border-light);padding:0 20px;overflow-x:auto;}
+.tab-btn{
+  padding:11px 4px;margin-right:26px;background:none;border:none;border-bottom:2px solid transparent;
+  color:var(--text-muted);font-size:13px;font-weight:600;white-space:nowrap;
+}
+.tab-btn:hover{color:var(--text);}
+.tab-btn.active{color:var(--blue-dark);border-bottom-color:var(--blue);}
+.tab-content{padding:20px 24px 48px;}
+
+/* ===== Form sections ===== */
+.form-cols{display:flex;gap:24px;align-items:flex-start;}
+.form-main{flex:1;min-width:0;}
+.side-col{width:280px;flex:none;display:flex;flex-direction:column;gap:16px;}
+.form-section{background:var(--panel);border:1px solid var(--border-light);border-radius:2px;padding:16px 20px;margin-bottom:16px;}
+.section-title{font-size:13px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.03em;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--border-light);}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;}
+.field{display:flex;flex-direction:column;gap:3px;}
+.field.full{grid-column:1 / -1;}
+.field-label{font-size:12px;color:var(--text-muted);}
+.field-value{font-size:14px;color:var(--text);padding-bottom:6px;border-bottom:1px solid var(--border-light);min-height:20px;}
+.field-value.block{border-bottom:none;line-height:1.5;}
+
+.side-card{background:var(--panel);border:1px solid var(--border-light);border-radius:2px;padding:14px 16px;}
+.side-card-title{font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:10px;}
+.side-big-num{font-size:30px;font-weight:700;color:var(--blue-dark);line-height:1;}
+.side-big-sub{font-size:12px;color:var(--text-muted);margin-top:4px;}
+.tl-mini{display:flex;flex-direction:column;gap:8px;}
+.tl-mini-item{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;}
+.tl-mini-item .lbl{color:var(--text);}
+.tl-mini-item .dt{color:var(--text-muted);white-space:nowrap;}
+
+/* ===== Stat tiles / voting summary ===== */
+.stat-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+.stat-tile{flex:1;min-width:150px;background:var(--panel);border:1px solid var(--border-light);border-radius:2px;padding:12px 14px;}
+.stat-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px;}
+.stat-value{font-size:20px;font-weight:700;color:var(--text);}
+.stat-value.blue{color:var(--blue-dark);}
+.stat-value.green{color:var(--success);}
+.stat-value.small{font-size:15px;}
+
+/* ===== Distribution bars ===== */
+.dist-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:13px;}
+.dist-label{width:190px;flex:none;color:var(--text);}
+.dist-track{flex:1;height:16px;background:var(--gray-bg);border-radius:2px;overflow:hidden;}
+.dist-fill{height:100%;}
+.dist-fill.concur{background:var(--success);}
+.dist-fill.cwc{background:var(--warning);}
+.dist-fill.noncur{background:var(--risk);}
+.dist-pct{width:46px;text-align:right;flex:none;color:var(--text-muted);font-variant-numeric:tabular-nums;}
+
+/* ===== Vote form ===== */
+.vote-form{background:var(--panel);border:1px solid var(--border-light);border-radius:2px;padding:18px 20px;}
+.vf-label{font-size:12px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.03em;margin:0 0 8px;}
+.vf-label .req{color:var(--risk);}
+.pill-group{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;}
+.pill-option{
+  padding:7px 14px;border:1px solid var(--border-dark);border-radius:14px;background:#fff;
+  color:var(--text);font-size:13px;
+}
+.pill-option:hover{background:var(--gray-bg);}
+.pill-option.selected{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;}
+.score-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 32px;margin-bottom:18px;}
+.score-row .score-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;}
+.score-row .score-head .out{font-weight:700;color:var(--blue-dark);}
+input[type="range"]{width:100%;accent-color:#0078d4;height:20px;}
+.comment-box{margin-bottom:6px;}
+.comment-box textarea{
+  width:100%;min-height:80px;border:1px solid var(--border-dark);border-radius:2px;padding:8px 10px;
+  resize:vertical;outline:none;
+}
+.comment-box textarea:focus{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);}
+.error-banner{
+  display:none;background:var(--risk-bg);color:var(--risk);border:1px solid #f3c6c9;border-radius:2px;
+  padding:8px 12px;font-size:13px;margin-bottom:14px;
+}
+.form-actions{display:flex;gap:10px;align-items:center;margin-top:6px;}
+.btn{border-radius:2px;padding:8px 18px;font-size:13px;font-weight:600;border:1px solid transparent;}
+.btn-primary{background:var(--blue);color:#fff;}
+.btn-primary:hover{background:var(--blue-dark);}
+.btn-secondary{background:#fff;border-color:var(--blue);color:var(--blue-dark);}
+.btn-secondary:hover{background:var(--blue-bg);}
+.btn-outline-risk{background:#fff;border-color:var(--risk);color:var(--risk);}
+.btn-outline-risk:hover{background:var(--risk-bg);}
+.saved-note{font-size:12px;color:var(--text-muted);}
+
+/* ===== Progress bars (scorecard) ===== */
+.progress-row{margin-bottom:14px;}
+.progress-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;}
+.progress-head .val{color:var(--text-muted);font-variant-numeric:tabular-nums;}
+.progress-track{height:10px;background:var(--gray-bg);border-radius:2px;overflow:hidden;}
+.progress-fill{height:100%;background:var(--blue);border-radius:2px;}
+
+/* ===== Timeline ===== */
+.timeline{display:flex;flex-direction:column;}
+.timeline-item{display:flex;gap:14px;position:relative;padding-bottom:20px;}
+.timeline-item:last-child{padding-bottom:4px;}
+.tl-rail{display:flex;flex-direction:column;align-items:center;flex:none;}
+.timeline-dot{width:12px;height:12px;border-radius:50%;background:var(--blue);margin-top:4px;flex:none;}
+.timeline-line{width:2px;flex:1;background:var(--border-light);margin-top:2px;}
+.timeline-body{flex:1;padding-bottom:2px;}
+.timeline-title{font-size:13.5px;font-weight:600;color:var(--text);}
+.timeline-meta{font-size:12px;color:var(--text-muted);margin:2px 0 4px;}
+.timeline-detail{font-size:13px;color:var(--text);background:var(--gray-bg);border-radius:2px;padding:8px 10px;}
+.add-activity{background:var(--panel);border:1px solid var(--border-light);border-radius:2px;padding:16px 18px;margin-top:18px;}
+.aa-row{display:flex;gap:14px;margin-bottom:12px;flex-wrap:wrap;}
+.aa-field{display:flex;flex-direction:column;gap:4px;}
+.aa-field label{font-size:12px;color:var(--text-muted);}
+.aa-field select, .aa-field input{border:1px solid var(--border-dark);border-radius:2px;padding:6px 8px;min-width:180px;}
+
+/* ===== Funding scenario ===== */
+.funding-panel{background:var(--panel);border:1px solid var(--border-light);border-radius:2px;padding:18px 20px;margin-bottom:16px;}
+.funding-slider-row{display:flex;align-items:center;gap:16px;}
+.funding-amount{font-size:28px;font-weight:700;color:var(--blue-dark);min-width:150px;}
+.funding-slider-wrap{flex:1;}
+.funding-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:2px;}
+.funding-meta-row{display:flex;gap:24px;margin-top:14px;flex-wrap:wrap;}
+
+/* ===== Settings ===== */
+.settings-panel{background:var(--panel);border:1px solid var(--border-light);border-radius:2px;padding:20px 22px;max-width:680px;}
+.settings-panel h2{font-size:16px;margin:0 0 10px;}
+.settings-panel ul{margin:10px 0;padding-left:20px;}
+.settings-panel li{list-style:disc;margin-bottom:6px;font-size:13.5px;}
+.settings-divider{height:1px;background:var(--border-light);margin:18px 0;}
+
+/* ===== Toast ===== */
+.toast-host{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:100;}
+.toast{
+  background:#fff;border-left:4px solid var(--success);border-radius:2px;padding:10px 16px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.16);font-size:13px;min-width:260px;max-width:360px;
+  display:flex;align-items:center;gap:8px;animation:toastIn .15s ease-out;
+}
+.toast.info{border-left-color:var(--blue);}
+.toast.error{border-left-color:var(--risk);}
+.toast.fade{opacity:0;transition:opacity .3s ease;}
+@keyframes toastIn{from{transform:translateY(6px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+
+/* ===== misc ===== */
+.doc-name-cell{display:flex;align-items:center;}
+.empty-state{padding:40px;text-align:center;color:var(--text-muted);}
+</style>
+</head>
+<body>
+<div id="appShell">
+
+  <div class="suite-header">
+    <button class="suite-btn" title="App launcher" onclick="toastInfo('App launcher is not available in this prototype.')">
+      <svg class="ic" viewBox="0 0 20 20" style="stroke:#fff;"><circle cx="4" cy="4" r="1.3" fill="#fff" stroke="none"/><circle cx="10" cy="4" r="1.3" fill="#fff" stroke="none"/><circle cx="16" cy="4" r="1.3" fill="#fff" stroke="none"/><circle cx="4" cy="10" r="1.3" fill="#fff" stroke="none"/><circle cx="10" cy="10" r="1.3" fill="#fff" stroke="none"/><circle cx="16" cy="10" r="1.3" fill="#fff" stroke="none"/><circle cx="4" cy="16" r="1.3" fill="#fff" stroke="none"/><circle cx="10" cy="16" r="1.3" fill="#fff" stroke="none"/><circle cx="16" cy="16" r="1.3" fill="#fff" stroke="none"/></svg>
+    </button>
+    <div class="suite-divider"></div>
+    <div class="suite-title"><small>Power Platform&nbsp;/</small> CG-SHORE Prioritization</div>
+    <div class="suite-search">
+      <div class="suite-search-box">
+        <svg class="ic" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><line x1="17" y1="17" x2="13" y2="13"/></svg>
+        <input id="globalSearch" type="text" placeholder="Search records" oninput="onGlobalSearch(this.value)" autocomplete="off">
+      </div>
+    </div>
+    <div class="suite-actions">
+      <button class="suite-btn" title="Notifications" onclick="toastInfo('No new notifications.')">
+        <svg class="ic" viewBox="0 0 20 20" style="stroke:#fff;"><path d="M5 8a5 5 0 0 1 10 0c0 4 1.5 5 1.5 5h-13S5 12 5 8Z"/><path d="M8 16a2 2 0 0 0 4 0"/></svg>
+      </button>
+      <button class="suite-btn" title="Help" onclick="toastInfo('Help is not available in this prototype.')">
+        <svg class="ic" viewBox="0 0 20 20" style="stroke:#fff;"><circle cx="10" cy="10" r="7.5"/><path d="M7.8 7.8a2.2 2.2 0 1 1 3.3 2c-.9.6-1.1 1-1.1 2"/><circle cx="10" cy="14" r="0.6" fill="#fff" stroke="none"/></svg>
+      </button>
+      <button class="avatar" title="Anthony Cammuso" onclick="toastInfo('User profile is not available in this prototype.')">AC</button>
+    </div>
+  </div>
+
+  <div class="breadcrumb-bar" id="breadcrumbBar"></div>
+  <div class="command-bar" id="commandBar"></div>
+
+  <div class="app-body">
+    <nav class="sitemap" id="sitemap"></nav>
+    <main class="main-content" id="mainContent"></main>
+  </div>
+</div>
+
+<div class="toast-host" id="toastHost"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===================== Icon set ===================== */
+var ICONS = {
+  grid:'<svg class="ic" viewBox="0 0 20 20"><rect x="2.5" y="2.5" width="6" height="6" rx="1"/><rect x="11.5" y="2.5" width="6" height="6" rx="1"/><rect x="2.5" y="11.5" width="6" height="6" rx="1"/><rect x="11.5" y="11.5" width="6" height="6" rx="1"/></svg>',
+  queue:'<svg class="ic" viewBox="0 0 20 20"><path d="M3 6h14M3 10h14M3 14h9"/><circle cx="16.5" cy="14" r="1.4" fill="currentColor" stroke="none"/></svg>',
+  rank:'<svg class="ic" viewBox="0 0 20 20"><rect x="3" y="10" width="3.4" height="7"/><rect x="8.3" y="6" width="3.4" height="11"/><rect x="13.6" y="3" width="3.4" height="14"/></svg>',
+  funding:'<svg class="ic" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.5v9M12.6 7.6c0-1-.9-1.8-2.6-1.8-1.8 0-2.7.8-2.7 1.8 0 2.6 5.3 1.2 5.3 3.7 0 1-1 1.9-2.7 1.9-1.7 0-2.8-.8-2.8-1.9"/></svg>',
+  criteria:'<svg class="ic" viewBox="0 0 20 20"><path d="M4 3h9l3 3v11H4Z"/><path d="M13 3v3h3"/><path d="M7 10h6M7 13h6"/></svg>',
+  docs:'<svg class="ic" viewBox="0 0 20 20"><path d="M5 2.5h7l3 3v12H5Z"/><path d="M12 2.5v3h3"/><path d="M7.3 10h5.4M7.3 12.6h5.4M7.3 7.4h3"/></svg>',
+  audit:'<svg class="ic" viewBox="0 0 20 20"><circle cx="9" cy="9" r="6.3"/><path d="M9 5.6V9l2.6 1.6"/><path d="M16 16l-2.6-2.6"/></svg>',
+  settings:'<svg class="ic" viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.6v2M10 15.4v2M17.4 10h-2M4.6 10h-2M15.1 4.9l-1.4 1.4M6.3 13.7l-1.4 1.4M15.1 15.1l-1.4-1.4M6.3 6.3 4.9 4.9"/></svg>',
+  prioritization:'<svg class="ic" viewBox="0 0 20 20"><path d="M10 2.5 12 8h5.8L13 11.4l1.9 6.1L10 14l-4.9 3.5L7 11.4 2.2 8H8Z"/></svg>',
+  chevronDown:'<svg class="ic" viewBox="0 0 20 20" style="width:12px;height:12px;"><path d="M5 8l5 5 5-5"/></svg>',
+  chevronRight:'<svg class="ic" viewBox="0 0 20 20" style="width:12px;height:12px;"><path d="M7.5 4.5l5.5 5.5-5.5 5.5"/></svg>',
+  collapse:'<svg class="ic" viewBox="0 0 20 20"><path d="M12.5 4l-5.5 6 5.5 6"/></svg>',
+  expand:'<svg class="ic" viewBox="0 0 20 20"><path d="M7.5 4l5.5 6-5.5 6"/></svg>',
+  add:'<svg class="ic" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg>',
+  edit:'<svg class="ic" viewBox="0 0 20 20"><path d="M12.7 3.3 16 6.6 6.6 16 3 17l1-3.6Z"/></svg>',
+  del:'<svg class="ic" viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l.8 10.5h6.4L14 6"/></svg>',
+  refresh:'<svg class="ic" viewBox="0 0 20 20"><path d="M16 6.5A6.5 6.5 0 1 0 17 10"/><path d="M16 3v4h-4"/></svg>',
+  exportx:'<svg class="ic" viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="1.2"/><path d="M7 7l6 6M13 7l-6 6"/></svg>',
+  chart:'<svg class="ic" viewBox="0 0 20 20"><path d="M3 17V3M3 17h14"/><rect x="5.5" y="10" width="2.6" height="5"/><rect x="9.7" y="6.5" width="2.6" height="8.5"/><rect x="13.9" y="8.5" width="2.6" height="6.5"/></svg>',
+  save:'<svg class="ic" viewBox="0 0 20 20"><path d="M4 3h10l3 3v11H4Z"/><path d="M6.5 3v5h6V3M6.5 17v-5h7v5"/></svg>',
+  saveclose:'<svg class="ic" viewBox="0 0 20 20"><path d="M4 3h9l3 3v11H4Z"/><path d="M6.5 3v4.5h5.5V3"/><path d="M8 12.5l1.8 1.8L13.5 10.5"/></svg>',
+  share:'<svg class="ic" viewBox="0 0 20 20"><circle cx="15" cy="4.5" r="2"/><circle cx="15" cy="15.5" r="2"/><circle cx="5" cy="10" r="2"/><path d="M6.7 9l6.6-3.6M6.7 11l6.6 3.6"/></svg>',
+  flow:'<svg class="ic" viewBox="0 0 20 20"><path d="M11.5 2 5 11h5l-1.5 7 6.5-9h-5Z"/></svg>',
+  shield:'<svg class="ic" viewBox="0 0 20 20"><path d="M10 2.5 16 5v5c0 4-2.7 6.3-6 7.5-3.3-1.2-6-3.5-6-7.5V5Z"/><path d="M7.3 9.8l1.9 1.9 3.5-3.9"/></svg>',
+  report:'<svg class="ic" viewBox="0 0 20 20"><path d="M5 2.5h7l3 3v12H5Z"/><path d="M12 2.5v3h3"/><path d="M7.3 12l1.6-2.4L10.3 11l2.4-3.4"/></svg>',
+  openview:'<svg class="ic" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="1"/><path d="M3 8h14"/></svg>',
+  recalc:'<svg class="ic" viewBox="0 0 20 20"><rect x="4" y="2.5" width="12" height="15" rx="1"/><path d="M6.5 5.5h7M6.5 9h2M10.5 9h3M6.5 12.2h2M10.5 12.2h3M6.5 15.4h2M10.5 15.4h3"/></svg>',
+  savescenario:'<svg class="ic" viewBox="0 0 20 20"><path d="M4 3h9l3 3v11H4Z"/><path d="M6.5 3v4.5h5.5V3"/><path d="M7 13h6M9 11v4"/></svg>',
+  back:'<svg class="ic" viewBox="0 0 20 20"><path d="M12.5 4.5 6 10l6.5 5.5"/></svg>',
+  info:'<svg class="ic" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.3v.1"/></svg>'
+};
+function ic(name){return ICONS[name] || '';}
+
+/* ===================== Utilities ===================== */
+function escapeHtml(str){
+  if(str===null||str===undefined) return '';
+  return String(str).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function fmtMoney(n){ return '$' + n + 'M'; }
+function todayStr(){
+  return new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+var toastSeq = 0;
+function toast(msg, type){
+  type = type || 'success';
+  var host = document.getElementById('toastHost');
+  var id = 'toast' + (++toastSeq);
+  var el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.id = id;
+  el.innerHTML = (type==='error'? ic('info') : (type==='info'? ic('info') : ic('saveclose'))) + '<span>' + escapeHtml(msg) + '</span>';
+  host.appendChild(el);
+  setTimeout(function(){
+    el.classList.add('fade');
+    setTimeout(function(){ if(el.parentNode){ el.parentNode.removeChild(el); } }, 320);
+  }, 3200);
+}
+function toastInfo(msg){ toast(msg,'info'); }
+function toastDemo(){ toast('This action is simulated in this prototype — no data outside this session is affected.', 'info'); }
+
+/* ===================== Data model helpers ===================== */
+var voteSeq = 0;
+function vote(member, rec, conc, status, comment){
+  voteSeq++;
+  return { id:'v'+voteSeq, member:member, recommendation:rec, concurrence:conc, status:status, comment:comment || '' };
+}
+function act(type, date, by, detail){
+  return { type:type, date:date, by:by, detail:detail };
+}
+function docsFor(charterStatus, igeStatus, memoStatus, conditionStatus, costStatus){
+  return [
+    { name:'Project Charter', type:'PDF', status:charterStatus },
+    { name:'Independent Government Estimate', type:'Excel', status:igeStatus },
+    { name:'Board Funding Memo', type:'Word', status:memoStatus },
+    { name:'Condition Assessment', type:'PDF', status:conditionStatus },
+    { name:'Cost Validation Notes', type:'OneNote', status:costStatus }
+  ];
+}
+function getVoteStats(p){
+  var total = p.votes.length;
+  var completed = p.votes.filter(function(v){ return v.status === 'Complete'; });
+  var n = completed.length;
+  var sum = 0, concur = 0, cwc = 0, noncur = 0;
+  completed.forEach(function(v){
+    if(v.concurrence === 'Concur'){ sum += 1; concur++; }
+    else if(v.concurrence === 'Concur with Conditions'){ sum += 0.5; cwc++; }
+    else { noncur++; }
+  });
+  var consensusPct = n > 0 ? Math.round((sum / n) * 100) : null;
+  var pct = total > 0 ? Math.round((n / total) * 100) : 0;
+  var votingStatus = (total === 0 || n === 0) ? 'Not Started' : (n === total ? 'Complete' : 'In Progress');
+  return {
+    completed:n, total:total, pct:pct, consensusPct:consensusPct,
+    concurPct: n>0 ? Math.round((concur/n)*100) : 0,
+    cwcPct: n>0 ? Math.round((cwc/n)*100) : 0,
+    noncurPct: n>0 ? Math.round((noncur/n)*100) : 0,
+    votingStatus: votingStatus
+  };
+}
+function scoreFinal(sc){
+  if(sc.mission === null || sc.mission === undefined) return null;
+  return sc.mission + sc.risk + sc.strategic + sc.cost + sc.readiness;
+}
+function consensusDisplay(p){
+  var st = getVoteStats(p);
+  return st.consensusPct === null ? '—' : st.consensusPct + '%';
+}
+function riskBadgeClass(risk){
+  if(risk==='Low') return 'badge-risk-low';
+  if(risk==='Medium') return 'badge-risk-medium';
+  return 'badge-risk-high';
+}
+function statusBadgeClass(status){
+  if(status==='Funded') return 'badge-funded';
+  if(status==='Prioritized') return 'badge-prioritized';
+  return 'badge-unprioritized';
+}
+function docBadge(type){
+  if(type==='PDF') return '<span class="badge-doc badge-pdf">PDF</span>';
+  if(type==='Excel') return '<span class="badge-doc badge-xls">XLS</span>';
+  if(type==='Word') return '<span class="badge-doc badge-doc-word">DOC</span>';
+  return '<span class="badge-doc badge-one">ONE</span>';
+}
+function docStatusBadge(status){
+  var cls = 'badge-status-notstarted';
+  if(status==='Current') cls='badge-status-current';
+  else if(status==='Draft') cls='badge-status-draft';
+  else if(status==='Final') cls='badge-status-final';
+  else if(status==='In Review') cls='badge-status-review';
+  return '<span class="badge ' + cls + '">' + escapeHtml(status) + '</span>';
+}
+
+/* ===================== Seed data ===================== */
+function seedProjects(){
+  return [
+    {
+      id:'p1', rank:1, projectNumber:'CGS-02431', title:'Pier Recapitalization',
+      igeSum:45, priorityScore:95, district:'D1 – Northeast', risk:'Low', status:'Funded',
+      sponsor:'Commander, Sector Boston', owner:'Shore Infrastructure Program Office',
+      missionArea:'Waterfront Operations', location:'Boston, MA', requestedFY:'FY27',
+      currentCondition:'Poor', operationalRisk:'Low', fundingStatus:'Funded – FY27 Board Approved',
+      execSummary:'Recapitalizes the primary cutter pier at Base Boston, addressing advanced concrete spalling and utility corrosion that limit vessel berthing capacity.',
+      recommendation:'Fund', bpfStage:3,
+      votes:[
+        vote('Voting Member 1','Fund','Concur','Complete','Highest-risk pier in the portfolio; full funding supports mission readiness and safety of life at sea operations.'),
+        vote('Voting Member 2','Fund','Concur','Complete','IGE independently validated; strongly support funding in FY27.'),
+        vote('Voting Member 3','Fund','Concur','Complete','Deferred maintenance risk is unacceptable; recommend immediate funding.'),
+        vote('Voting Member 4','Fund','Concur with Conditions','Complete','Concur, provided the contractor cost escalation clause is capped at 60% design.')
+      ],
+      scorecard:{ mission:34, risk:24, strategic:19, cost:9, readiness:9,
+        tier:'Tier 1 – Critical', position:'Above the Line (Rank 1 of 7)',
+        rationale:'Highest mission-risk reduction value in the portfolio with full stakeholder concurrence; approved for FY27 funding.' },
+      documents: docsFor('Current','Current','Final','Current','Current'),
+      activities:[
+        act('Project updated','Jul 14, 2026','Leadership Board','Status changed to Funded following FY27 board funding session.'),
+        act('Project updated','May 12, 2026','Program Analyst','Priority Score calculated via weighted scoring model (95/100).'),
+        act('Source data imported','Mar 3, 2026','System (SAM Import)','Project data imported from SAM into the Dataverse Projects table.')
+      ],
+      timeline:[['Source Data Imported','Mar 2026'],['Scoring Completed','May 2026'],['Board Approved','Jul 2026']]
+    },
+    {
+      id:'p2', rank:2, projectNumber:'CGS-01877', title:'Housing Modernization',
+      igeSum:22, priorityScore:92, district:'D17 – Alaska', risk:'Low', status:'Funded',
+      sponsor:'Commander, Base Kodiak', owner:'Civil Engineering Unit Juneau',
+      missionArea:'Housing & Quality of Life', location:'Kodiak, AK', requestedFY:'FY27',
+      currentCondition:'Fair', operationalRisk:'Low', fundingStatus:'Funded – FY27 Board Approved',
+      execSummary:'Modernizes enlisted housing units at Base Kodiak to address failing mechanical systems and long-standing quality-of-life deficiencies.',
+      recommendation:'Fund', bpfStage:3,
+      votes:[
+        vote('Voting Member 1','Fund','Concur','Complete','Barracks condition directly affects retention; strongly concur with funding.'),
+        vote('Voting Member 2','Fund','Concur','Complete','Quality-of-life investment is overdue; fully support.'),
+        vote('Voting Member 3','Fund','Concur','Complete','Supports recruiting and retention goals district-wide.'),
+        vote('Voting Member 4','Fund','Concur','Complete','No concerns; concur with funding as scoped.')
+      ],
+      scorecard:{ mission:33, risk:23, strategic:18, cost:9, readiness:9,
+        tier:'Tier 1 – Critical', position:'Above the Line (Rank 2 of 7)',
+        rationale:'Unanimous stakeholder concurrence; directly supports retention and quality-of-life priorities.' },
+      documents: docsFor('Current','Current','Final','Current','Current'),
+      activities:[
+        act('Project updated','Jul 14, 2026','Leadership Board','Status changed to Funded following FY27 board funding session.'),
+        act('Project updated','Jun 18, 2026','Program Analyst','Priority Score calculated via weighted scoring model (92/100).'),
+        act('Source data imported','Mar 10, 2026','System (SAM Import)','Project data imported from SAM into the Dataverse Projects table.')
+      ],
+      timeline:[['Source Data Imported','Mar 2026'],['Scoring Completed','Jun 2026'],['Board Approved','Jul 2026']]
+    },
+    {
+      id:'p3', rank:3, projectNumber:'CGS-01208', title:'Fuel System Compliance Upgrade',
+      igeSum:31, priorityScore:87, district:'D14 – Pacific', risk:'Medium', status:'Funded',
+      sponsor:'Commander, Sector Guam', owner:'Civil Engineering Unit Honolulu',
+      missionArea:'Environmental Compliance', location:'Apra Harbor, GU', requestedFY:'FY27',
+      currentCondition:'Fair', operationalRisk:'Medium', fundingStatus:'Funded – FY27 Board Approved',
+      execSummary:'Upgrades fuel storage and spill-containment systems at Sector Guam to meet updated EPA and federal environmental compliance standards.',
+      recommendation:'Fund', bpfStage:3,
+      votes:[
+        vote('Voting Member 1','Fund','Concur','Complete','Required for EPA compliance; funding is non-discretionary.'),
+        vote('Voting Member 2','Fund','Concur with Conditions','Complete','Concur, contingent on updated spill-containment design review.'),
+        vote('Voting Member 3','Fund','Concur','Complete','Compliance deadline requires FY27 award; concur.'),
+        vote('Voting Member 4','Fund','Concur with Conditions','Complete','Support funding; recommend phased contracting to manage risk.')
+      ],
+      scorecard:{ mission:32, risk:22, strategic:18, cost:7, readiness:8,
+        tier:'Tier 1 – Critical', position:'Above the Line (Rank 3 of 7)',
+        rationale:'Regulatory compliance deadline drives funding priority; concurrence achieved with minor conditions.' },
+      documents: docsFor('Current','Current','Final','Current','Current'),
+      activities:[
+        act('Project updated','Jul 14, 2026','Leadership Board','Status changed to Funded following FY27 board funding session.'),
+        act('Project updated','Jun 18, 2026','Program Analyst','Priority Score calculated via weighted scoring model (87/100).'),
+        act('Source data imported','Mar 22, 2026','System (SAM Import)','Project data imported from SAM into the Dataverse Projects table.')
+      ],
+      timeline:[['Source Data Imported','Mar 2026'],['Scoring Completed','Jun 2026'],['Board Approved','Jul 2026']]
+    },
+    {
+      id:'p4', rank:4, projectNumber:'CGS-03114', title:'Waterfront Repair',
+      igeSum:18, priorityScore:78, district:'D1 – Northeast', risk:'Medium', status:'Prioritized',
+      sponsor:'Commander, Sector Northern New England', owner:'Civil Engineering Unit Providence',
+      missionArea:'Waterfront Operations', location:'South Portland, ME', requestedFY:'FY27',
+      currentCondition:'Poor', operationalRisk:'Medium', fundingStatus:'Prioritized – Pending Funding Line',
+      execSummary:'Repairs a structurally deficient waterfront retaining wall and pier apron affecting small boat station operations.',
+      recommendation:'Prioritize', bpfStage:2,
+      votes:[
+        vote('Voting Member 1','Fund','Concur','Complete','Structural deficiency poses near-term operational risk; recommend funding.'),
+        vote('Voting Member 2','Fund','Concur with Conditions','Complete','Concur, pending confirmation of updated condition assessment.'),
+        vote('Voting Member 3','Prioritize','Concur','Complete','Strong candidate but recommend prioritizing behind the current FY27 funding line.'),
+        vote('Voting Member 4','','','Pending','')
+      ],
+      scorecard:{ mission:27, risk:20, strategic:15, cost:8, readiness:8,
+        tier:'Tier 2 – High Priority', position:'Prioritized – Pending Funding Line (Rank 4 of 7)',
+        rationale:'Strong condition and risk case; awaiting full stakeholder concurrence before funding-line placement.' },
+      documents: docsFor('Current','Current','Draft','Current','In Review'),
+      activities:[
+        act('Recommendation submitted','Jul 29, 2026','Voting Member 3','Voting Member 3 submitted recommendation: Prioritize / Concur.'),
+        act('Recommendation submitted','Jul 21, 2026','Voting Member 2','Voting Member 2 submitted recommendation: Fund / Concur with Conditions.'),
+        act('Recommendation submitted','Jul 15, 2026','Voting Member 1','Voting Member 1 submitted recommendation: Fund / Concur.'),
+        act('Project updated','Jun 30, 2026','Prioritization Committee','Priority Score calculated via weighted scoring model (78/100).'),
+        act('Source data imported','Apr 8, 2026','System (SAM Import)','Project data imported from SAM into the Dataverse Projects table.')
+      ],
+      timeline:[['Source Data Imported','Apr 2026'],['Scoring Completed','Jun 2026'],['Stakeholder Review','In Progress']]
+    },
+    {
+      id:'p5', rank:5, projectNumber:'CGS-03901', title:'Electrical Distribution Replacement',
+      igeSum:26, priorityScore:73, district:'D13 – Pacific Northwest', risk:'High', status:'Prioritized',
+      sponsor:'Commander, Sector Puget Sound', owner:'Civil Engineering Unit Seattle',
+      missionArea:'Infrastructure Resilience', location:'Seattle, WA', requestedFY:'FY28',
+      currentCondition:'Poor', operationalRisk:'High', fundingStatus:'Prioritized – Pending Funding Line',
+      execSummary:'Replaces original electrical distribution infrastructure at Base Seattle that no longer meets code and has caused recurring outages.',
+      recommendation:'Prioritize', bpfStage:2,
+      votes:[
+        vote('Voting Member 1','Prioritize','Concur','Complete','Aging distribution system is a known risk; support prioritizing for the next funding cycle.'),
+        vote('Voting Member 2','Prioritize','Concur with Conditions','Complete','Concur with prioritization pending an updated IGE breakdown by phase.'),
+        vote('Voting Member 3','Do Not Prioritize','Non-Concur','Complete','Recommend deferring; district has higher near-term risk items outstanding.'),
+        vote('Voting Member 4','','','Pending','')
+      ],
+      scorecard:{ mission:25, risk:19, strategic:14, cost:7, readiness:8,
+        tier:'Tier 2 – High Priority', position:'Prioritized – Pending Funding Line (Rank 5 of 7)',
+        rationale:'Mixed concurrence reflects competing district priorities; recommend continued stakeholder review.' },
+      documents: docsFor('Current','Current','Draft','Current','In Review'),
+      activities:[
+        act('Recommendation submitted','Jul 22, 2026','Voting Member 3','Voting Member 3 submitted recommendation: Do Not Prioritize / Non-Concur.'),
+        act('Recommendation submitted','Jul 9, 2026','Voting Member 2','Voting Member 2 submitted recommendation: Prioritize / Concur with Conditions.'),
+        act('Recommendation submitted','Jun 25, 2026','Voting Member 1','Voting Member 1 submitted recommendation: Prioritize / Concur.'),
+        act('Project updated','Jun 20, 2026','Prioritization Committee','Priority Score calculated via weighted scoring model (73/100).'),
+        act('Source data imported','Apr 15, 2026','System (SAM Import)','Project data imported from SAM into the Dataverse Projects table.')
+      ],
+      timeline:[['Source Data Imported','Apr 2026'],['Scoring Completed','Jun 2026'],['Stakeholder Review','In Progress']]
+    },
+    {
+      id:'p6', rank:null, projectNumber:'CGS-04412', title:'Training Facility Renovation',
+      igeSum:12, priorityScore:null, district:'D5 – Mid-Atlantic', risk:'Medium', status:'Unprioritized',
+      sponsor:'Commandant (CG-4)', owner:'Training Center Yorktown',
+      missionArea:'Workforce Readiness', location:'Yorktown, VA', requestedFY:'FY28',
+      currentCondition:'Fair', operationalRisk:'Medium', fundingStatus:'Unfunded – Awaiting Scoring',
+      execSummary:'Renovates classroom and berthing space at Training Center Yorktown to support updated apprenticeship program throughput.',
+      recommendation:'Pending Review', bpfStage:0,
+      votes:[
+        vote('Voting Member 1','','','Pending',''),
+        vote('Voting Member 2','','','Pending',''),
+        vote('Voting Member 3','','','Pending',''),
+        vote('Voting Member 4','','','Pending','')
+      ],
+      scorecard:{ mission:null, risk:null, strategic:null, cost:null, readiness:null,
+        tier:'Unscored', position:'Not Ranked',
+        rationale:'Awaiting stakeholder scoring submission.' },
+      documents: docsFor('Draft','In Review','Not Started','Draft','Not Started'),
+      activities:[
+        act('Source data imported','Jul 5, 2026','System (SAM Import)','Project data imported from SAM into the Dataverse Projects table. Awaiting scoring committee review.')
+      ],
+      timeline:[['Source Data Imported','Jul 2026'],['Scoring','Not Started'],['Stakeholder Review','Not Started']]
+    },
+    {
+      id:'p7', rank:null, projectNumber:'CGS-04888', title:'Warehouse Roof Replacement',
+      igeSum:9, priorityScore:null, district:'D5 – Mid-Atlantic', risk:'Low', status:'Unprioritized',
+      sponsor:'Commander, Base Elizabeth City', owner:'Civil Engineering Unit Portsmouth',
+      missionArea:'Logistics & Supply', location:'Elizabeth City, NC', requestedFY:'FY28',
+      currentCondition:'Fair', operationalRisk:'Low', fundingStatus:'Unfunded – Awaiting Scoring',
+      execSummary:'Replaces a deteriorated warehouse roof at Base Elizabeth City that is causing water intrusion affecting stored mission equipment.',
+      recommendation:'Pending Review', bpfStage:0,
+      votes:[
+        vote('Voting Member 1','','','Pending',''),
+        vote('Voting Member 2','','','Pending',''),
+        vote('Voting Member 3','','','Pending',''),
+        vote('Voting Member 4','','','Pending','')
+      ],
+      scorecard:{ mission:null, risk:null, strategic:null, cost:null, readiness:null,
+        tier:'Unscored', position:'Not Ranked',
+        rationale:'Awaiting stakeholder scoring submission.' },
+      documents: docsFor('Draft','In Review','Not Started','Draft','Not Started'),
+      activities:[
+        act('Source data imported','Jul 11, 2026','System (SAM Import)','Project data imported from SAM into the Dataverse Projects table. Awaiting scoring committee review.')
+      ],
+      timeline:[['Source Data Imported','Jul 2026'],['Scoring','Not Started'],['Stakeholder Review','Not Started']]
+    }
+  ];
+}
+
+function seedAudit(){
+  return [
+    { date:'Jul 29, 2026', record:'CGS-03114', change:'Vote recorded: Voting Member 3 (Prioritize / Concur)', changedBy:'Voting Member 3', rationale:'Recommend prioritizing behind current FY27 funding line.' },
+    { date:'Jul 22, 2026', record:'CGS-03901', change:'Vote recorded: Voting Member 3 (Do Not Prioritize / Non-Concur)', changedBy:'Voting Member 3', rationale:'Higher near-term risk items outstanding in district.' },
+    { date:'Jul 21, 2026', record:'CGS-03114', change:'Vote recorded: Voting Member 2 (Fund / Concur with Conditions)', changedBy:'Voting Member 2', rationale:'Concur pending confirmation of updated condition assessment.' },
+    { date:'Jul 15, 2026', record:'CGS-03114', change:'Vote recorded: Voting Member 1 (Fund / Concur)', changedBy:'Voting Member 1', rationale:'Structural deficiency poses near-term operational risk.' },
+    { date:'Jul 14, 2026', record:'CGS-02431', change:'Status changed to Funded', changedBy:'Leadership Board', rationale:'Approved during FY27 board funding session.' },
+    { date:'Jul 14, 2026', record:'CGS-01877', change:'Status changed to Funded', changedBy:'Leadership Board', rationale:'Approved during FY27 board funding session.' },
+    { date:'Jul 14, 2026', record:'CGS-01208', change:'Status changed to Funded', changedBy:'Leadership Board', rationale:'Approved during FY27 board funding session.' },
+    { date:'Jul 11, 2026', record:'CGS-04888', change:'Source data imported', changedBy:'System (SAM Import)', rationale:'Initial shore infrastructure data load for FY28 cycle.' },
+    { date:'Jul 9, 2026', record:'CGS-03901', change:'Vote recorded: Voting Member 2 (Prioritize / Concur with Conditions)', changedBy:'Voting Member 2', rationale:'Concur pending updated IGE breakdown by phase.' },
+    { date:'Jul 5, 2026', record:'CGS-04412', change:'Source data imported', changedBy:'System (SAM Import)', rationale:'Initial shore infrastructure data load for FY28 cycle.' },
+    { date:'Jun 30, 2026', record:'CGS-03114', change:'Priority Score calculated: 78', changedBy:'Prioritization Committee', rationale:'Weighted scoring model applied to validated IGE and risk data.' },
+    { date:'Jun 25, 2026', record:'CGS-03901', change:'Vote recorded: Voting Member 1 (Prioritize / Concur)', changedBy:'Voting Member 1', rationale:'Aging distribution system is a known risk.' },
+    { date:'Jun 20, 2026', record:'CGS-03901', change:'Priority Score calculated: 73', changedBy:'Prioritization Committee', rationale:'Weighted scoring model applied to validated IGE and risk data.' },
+    { date:'Jun 18, 2026', record:'CGS-01208', change:'Priority Score calculated: 87', changedBy:'Prioritization Committee', rationale:'Weighted scoring model applied to validated IGE and risk data.' },
+    { date:'Jun 18, 2026', record:'CGS-01877', change:'Priority Score calculated: 92', changedBy:'Prioritization Committee', rationale:'Weighted scoring model applied to validated IGE and risk data.' },
+    { date:'May 12, 2026', record:'CGS-02431', change:'Priority Score calculated: 95', changedBy:'Prioritization Committee', rationale:'Weighted scoring model applied to validated IGE and risk data.' }
+  ];
+}
+
+var SCORING_CRITERIA = [
+  { name:'Mission Impact', weight:'35%', methodology:'Capital planning', status:'Active' },
+  { name:'Operational Risk Reduction', weight:'25%', methodology:'FEMA-style risk', status:'Active' },
+  { name:'Strategic Alignment', weight:'20%', methodology:'Portfolio alignment', status:'Active' },
+  { name:'Cost Effectiveness', weight:'10%', methodology:'Capital planning', status:'Active' },
+  { name:'Readiness Impact', weight:'10%', methodology:'Mission readiness', status:'Active' }
+];
+
+var BPF_STAGES = ['SAM / Source Data','Authoritative Portfolio View','Stakeholder Review','Leadership Reporting'];
+
+var NAV_ITEMS = [
+  { group:'Workplace', items:[
+    {key:'projects', label:'Projects', icon:'grid'},
+    {key:'votingQueue', label:'Voting Queue', icon:'queue'},
+    {key:'rankings', label:'Rankings', icon:'rank'},
+    {key:'fundingScenarios', label:'Funding Scenarios', icon:'funding'}
+  ]},
+  { group:'Governance', items:[
+    {key:'scoringCriteria', label:'Scoring Criteria', icon:'criteria'},
+    {key:'documents', label:'Documents', icon:'docs'},
+    {key:'auditHistory', label:'Audit History', icon:'audit'}
+  ]}
+];
+var VIEW_LABELS = {
+  projects:'Active Projects', votingQueue:'Projects Awaiting Stakeholder Review', rankings:'Enterprise Rankings',
+  fundingScenarios:'Funding Scenarios', scoringCriteria:'Scoring Criteria', documents:'Documents',
+  auditHistory:'Audit History', appSettings:'App Settings'
+};
+var VIEW_PARENT = {
+  projects:'Projects', votingQueue:'Voting Queue', rankings:'Rankings', fundingScenarios:'Funding Scenarios',
+  scoringCriteria:'Scoring Criteria', documents:'Documents', auditHistory:'Audit History', appSettings:'App Settings'
+};
+
+/* ===================== Application state ===================== */
+var state = {
+  projects: seedProjects(),
+  audit: seedAudit(),
+  view: 'projects',
+  recordId: null,
+  recordTab: 'info',
+  recordOrigin: 'projects',
+  navArea: 'prioritization',
+  sitemapCollapsed: false,
+  searchTerm: '',
+  showChart: false,
+  fundingBudget: 100,
+  selectedIds: {},
+  draftByProject: {}
+};
+
+function findProject(id){
+  for(var i=0;i<state.projects.length;i++){ if(state.projects[i].id===id) return state.projects[i]; }
+  return null;
+}
+function getDraft(projectId){
+  if(!state.draftByProject[projectId]){
+    state.draftByProject[projectId] = { recommendation:'', concurrence:'', scores:{mission:5,risk:5,strategic:5,cost:5}, comment:'', savedAt:null };
+  }
+  return state.draftByProject[projectId];
+}
+
+/* ===================== Navigation ===================== */
+function navigate(view){
+  state.view = view;
+  state.recordId = null;
+  state.selectedIds = {};
+  render();
+}
+function openRecord(id, tab, origin){
+  var fromView = origin || (state.view === 'record' ? state.recordOrigin : state.view);
+  state.recordOrigin = fromView;
+  state.view = 'record';
+  state.recordId = id;
+  state.recordTab = tab || 'info';
+  state.selectedIds = {};
+  render();
+}
+function setRecordTab(tab){ state.recordTab = tab; render(); }
+function setArea(area){
+  state.navArea = area;
+  if(area === 'settings'){ navigate('appSettings'); }
+  else { navigate('projects'); }
+}
+function toggleSitemap(){ state.sitemapCollapsed = !state.sitemapCollapsed; render(); }
+function onGlobalSearch(val){ state.searchTerm = val; render(); }
+function toggleChart(){ state.showChart = !state.showChart; render(); }
+
+/* ===================== Selection ===================== */
+function isSelected(id){ return !!state.selectedIds[id]; }
+function selectedCount(){ return Object.keys(state.selectedIds).length; }
+function toggleRowSelect(id, evt){
+  if(evt){ evt.stopPropagation(); }
+  if(state.selectedIds[id]){ delete state.selectedIds[id]; } else { state.selectedIds[id] = true; }
+  render();
+}
+function toggleSelectAll(ids, checked, evt){
+  if(evt){ evt.stopPropagation(); }
+  ids.forEach(function(id){
+    if(checked){ state.selectedIds[id] = true; } else { delete state.selectedIds[id]; }
+  });
+  render();
+}
+function selectAllHeaderHtml(ids){
+  var all = ids.length>0 && ids.every(function(id){ return !!state.selectedIds[id]; });
+  return '<input type="checkbox" ' + (all?'checked':'') + ' onclick="toggleSelectAll(' + JSON.stringify(ids).replace(/"/g,'&quot;') + ', this.checked, event)">';
+}
+function rowCheckboxHtml(id){
+  return '<input type="checkbox" ' + (isSelected(id)?'checked':'') + ' onclick="toggleRowSelect(\'' + id + '\', event)">';
+}
+
+/* ===================== Master render ===================== */
+function render(){
+  renderBreadcrumb();
+  renderCommandBar();
+  renderSitemap();
+  renderMain();
+}
+function renderMain(){
+  var el = document.getElementById('mainContent');
+  var v = state.view;
+  var html = '';
+  if(v === 'projects'){ html = viewProjects(); }
+  else if(v === 'votingQueue'){ html = viewVotingQueue(); }
+  else if(v === 'rankings'){ html = viewRankings(); }
+  else if(v === 'fundingScenarios'){ html = viewFundingScenarios(); }
+  else if(v === 'scoringCriteria'){ html = viewScoringCriteria(); }
+  else if(v === 'documents'){ html = viewDocuments(); }
+  else if(v === 'auditHistory'){ html = viewAuditHistory(); }
+  else if(v === 'appSettings'){ html = viewAppSettings(); }
+  else if(v === 'record'){ html = viewRecord(); }
+  el.innerHTML = html;
+}
+
+function renderBreadcrumb(){
+  var el = document.getElementById('breadcrumbBar');
+  var html = '<div class="crumb"><button class="crumb-btn" onclick="navigate(\'projects\')">CG-SHORE Prioritization</button></div>';
+  if(state.view === 'record'){
+    var p = findProject(state.recordId);
+    html += '<span class="crumb-sep">' + ic('chevronRight') + '</span>';
+    html += '<div class="crumb"><button class="crumb-btn" onclick="navigate(\'' + state.recordOrigin + '\')">' + escapeHtml(VIEW_PARENT[state.recordOrigin] || 'Projects') + '</button></div>';
+    html += '<span class="crumb-sep">' + ic('chevronRight') + '</span>';
+    html += '<div class="crumb current">' + (p ? escapeHtml(p.projectNumber + ' – ' + p.title) : 'Record') + '</div>';
+  } else {
+    html += '<span class="crumb-sep">' + ic('chevronRight') + '</span>';
+    html += '<div class="crumb current">' + escapeHtml(VIEW_PARENT[state.view] || '') +
+      '<button class="crumb-chevron" title="Switch view" onclick="toastInfo(\'View switching is simulated in this prototype.\')">' + ic('chevronDown') + '</button></div>';
+  }
+  el.innerHTML = html;
+}
+
+function renderSitemap(){
+  var el = document.getElementById('sitemap');
+  var collapsed = state.sitemapCollapsed;
+  var html = '';
+  html += '<div class="sitemap-head">';
+  html += '<div class="app-icon">CG</div>';
+  html += '<div class="app-name">CG-SHORE</div>';
+  html += '<button class="collapse-toggle" title="' + (collapsed?'Expand':'Collapse') + ' navigation" onclick="toggleSitemap()">' + (collapsed? ic('expand') : ic('collapse')) + '</button>';
+  html += '</div>';
+  html += '<div class="sitemap-scroll">';
+  if(state.navArea === 'settings'){
+    html += '<div class="sitemap-group-title">Settings</div>';
+    html += navItemHtml('appSettings','App Settings','settings');
+  } else {
+    NAV_ITEMS.forEach(function(grp){
+      html += '<div class="sitemap-group-title">' + grp.group + '</div>';
+      grp.items.forEach(function(it){ html += navItemHtml(it.key, it.label, it.icon); });
+    });
+  }
+  html += '</div>';
+  html += '<div class="sitemap-footer">';
+  html += '<button class="area-btn ' + (state.navArea==='prioritization'?'active':'') + '" onclick="setArea(\'prioritization\')" title="Prioritization">' + ic('prioritization') + '<span class="label">Prioritization</span></button>';
+  html += '<button class="area-btn ' + (state.navArea==='settings'?'active':'') + '" onclick="setArea(\'settings\')" title="App Settings">' + ic('settings') + '<span class="label">App Settings</span></button>';
+  html += '</div>';
+  el.className = 'sitemap' + (collapsed ? ' collapsed' : '');
+  el.innerHTML = html;
+}
+function navItemHtml(key,label,iconName){
+  var active = (state.view === key) ? ' active' : '';
+  return '<div class="sitemap-item' + active + '" title="' + escapeHtml(label) + '" onclick="navigate(\'' + key + '\')">' + ic(iconName) + '<span class="label">' + escapeHtml(label) + '</span></div>';
+}
+
+/* ===================== Command bar ===================== */
+function commandDefsForView(){
+  var v = state.view;
+  if(v === 'record'){
+    return [
+      {name:'Save', icon:'save', primary:true},
+      {name:'Save & Close', icon:'saveclose'},
+      {name:'Delete', icon:'del'},
+      {name:'Refresh', icon:'refresh'},
+      null,
+      {name:'Flow', icon:'flow'},
+      {name:'Check Access', icon:'shield'},
+      {name:'Share', icon:'share'},
+      null,
+      {name:'Export to Excel', icon:'exportx'}
+    ];
+  }
+  if(v === 'projects'){
+    return [
+      {name:'New', icon:'add'},
+      {name:'Edit', icon:'edit', needsSel:true},
+      {name:'Delete', icon:'del', needsSel:true},
+      {name:'Refresh', icon:'refresh'},
+      null,
+      {name:'Export to Excel', icon:'exportx'},
+      {name:'Show Chart', icon:'chart'},
+      null,
+      {name:'Open View', icon:'openview'},
+      {name:'Run Report', icon:'report'}
+    ];
+  }
+  if(v === 'votingQueue'){
+    return [
+      {name:'Refresh', icon:'refresh'},
+      null,
+      {name:'Export to Excel', icon:'exportx'},
+      {name:'Run Report', icon:'report'},
+      null,
+      {name:'Open View', icon:'openview'}
+    ];
+  }
+  if(v === 'rankings'){
+    return [
+      {name:'Refresh', icon:'refresh'},
+      {name:'Recalculate', icon:'recalc'},
+      null,
+      {name:'Export to Excel', icon:'exportx'},
+      {name:'Show Chart', icon:'chart'},
+      null,
+      {name:'Run Report', icon:'report'}
+    ];
+  }
+  if(v === 'fundingScenarios'){
+    return [
+      {name:'Recalculate', icon:'recalc'},
+      {name:'Save Scenario', icon:'savescenario', primary:true},
+      null,
+      {name:'Export to Excel', icon:'exportx'},
+      {name:'Refresh', icon:'refresh'}
+    ];
+  }
+  if(v === 'scoringCriteria'){
+    return [
+      {name:'New', icon:'add'},
+      {name:'Edit', icon:'edit', needsSel:true},
+      {name:'Delete', icon:'del', needsSel:true},
+      {name:'Refresh', icon:'refresh'},
+      null,
+      {name:'Export to Excel', icon:'exportx'}
+    ];
+  }
+  if(v === 'documents'){
+    return [
+      {name:'New', icon:'add'},
+      {name:'Edit', icon:'edit', needsSel:true},
+      {name:'Delete', icon:'del', needsSel:true},
+      {name:'Refresh', icon:'refresh'},
+      null,
+      {name:'Share', icon:'share', needsSel:true},
+      {name:'Export to Excel', icon:'exportx'}
+    ];
+  }
+  if(v === 'auditHistory'){
+    return [
+      {name:'Refresh', icon:'refresh'},
+      null,
+      {name:'Export to Excel', icon:'exportx'}
+    ];
+  }
+  if(v === 'appSettings'){
+    return [
+      {name:'Save', icon:'save'},
+      {name:'Refresh', icon:'refresh'}
+    ];
+  }
+  return [];
+}
+
+function renderCommandBar(){
+  var el = document.getElementById('commandBar');
+  var defs = commandDefsForView();
+  var html = '';
+  var selCount = selectedCount();
+  defs.forEach(function(d){
+    if(d === null){ html += '<div class="cmd-sep"></div>'; return; }
+    var disabled = d.needsSel && selCount === 0;
+    html += '<button class="cmd-btn' + (d.primary?' primary':'') + (disabled?' disabled':'') + '" ' +
+      (disabled?'disabled ':'') + 'onclick="dispatchCommand(\'' + d.name + '\')">' + ic(d.icon) + '<span>' + d.name + '</span></button>';
+  });
+  if(state.view !== 'record' && selCount > 0){
+    html += '<span class="cmd-selected-label">' + selCount + ' selected</span>';
+  }
+  el.innerHTML = html;
+}
+
+function dispatchCommand(name){
+  if(name === 'Refresh'){ render(); toast('Refreshed.', 'info'); return; }
+  if(name === 'Show Chart'){ toggleChart(); return; }
+  if(name === 'Recalculate'){ render(); toast('Rankings recalculated from current Priority Scores.', 'success'); return; }
+  if(name === 'Save'){
+    if(state.view === 'record'){ saveRecordCmd(false); } else { toast('Saved (session only).', 'success'); }
+    return;
+  }
+  if(name === 'Save & Close'){ saveRecordCmd(true); return; }
+  if(name === 'Save Scenario'){ toast('Funding scenario saved for this session only.', 'success'); return; }
+  runCommand(name);
+}
+
+function runCommand(name){
+  var messages = {
+    'New':'Creating new records is disabled in this MVP prototype.',
+    'Edit':'Inline editing is disabled in this prototype — open the record to review details.',
+    'Delete':'Delete is disabled in this prototype to protect demo data.',
+    'Export to Excel':'Export simulated — no file is generated in this sandbox-safe prototype.',
+    'Share':'Sharing is disabled in this prototype.',
+    'Flow':'Power Automate flows are not connected in this prototype.',
+    'Check Access':'Access checks require a live Dataverse security model and are not available in this prototype.',
+    'Run Report':'Report generation is simulated in this prototype.',
+    'Open View':'View switching is simulated in this prototype.'
+  };
+  toast(messages[name] || (name + ' is simulated in this prototype.'), 'info');
+}
+
+function saveRecordCmd(close){
+  toast('Record saved (session only).', 'success');
+  if(close){ navigate(state.recordOrigin || 'projects'); }
+}
+
+/* ===================== Shared grid helpers ===================== */
+function matchesSearch(p){
+  if(!state.searchTerm) return true;
+  var t = state.searchTerm.toLowerCase();
+  return p.projectNumber.toLowerCase().indexOf(t) >= 0 || p.title.toLowerCase().indexOf(t) >= 0;
+}
+function projectGridHeaderHtml(ids){
+  return '<tr><th class="chk-col">' + selectAllHeaderHtml(ids) + '</th><th>Rank</th><th>Project Number</th><th>Project Title</th><th>IGE Sum</th><th>Priority Score</th><th>Consensus</th><th>District</th><th>Risk</th><th>Status</th></tr>';
+}
+function projectRowCells(p){
+  return (
+    '<td class="num-cell">' + (p.rank ? p.rank : '<span class="muted">—</span>') + '</td>' +
+    '<td><a class="row-link" onclick="event.stopPropagation();openRecord(\'' + p.id + '\',\'info\',\'' + state.view + '\')">' + escapeHtml(p.projectNumber) + '</a></td>' +
+    '<td>' + escapeHtml(p.title) + '</td>' +
+    '<td class="num-cell">' + fmtMoney(p.igeSum) + '</td>' +
+    '<td class="num-cell">' + (p.priorityScore===null ? '<span class="muted">No Score</span>' : p.priorityScore) + '</td>' +
+    '<td class="num-cell">' + consensusDisplay(p) + '</td>' +
+    '<td>' + escapeHtml(p.district) + '</td>' +
+    '<td><span class="badge ' + riskBadgeClass(p.risk) + '">' + escapeHtml(p.risk) + '</span></td>' +
+    '<td><span class="badge ' + statusBadgeClass(p.status) + '">' + escapeHtml(p.status) + '</span></td>'
+  );
+}
+function chartPanelHtml(rows){
+  var html = '<div class="chart-panel"><div class="chart-panel-title">Priority Score by Project</div>';
+  rows.forEach(function(p){
+    var score = p.priorityScore===null ? 0 : p.priorityScore;
+    html += '<div class="chart-row"><div class="chart-label">' + escapeHtml(p.projectNumber + ' – ' + p.title) + '</div>' +
+      '<div class="chart-track"><div class="chart-fill" style="width:' + score + '%;"></div></div>' +
+      '<div class="chart-value">' + (p.priorityScore===null ? 'No Score' : score) + '</div></div>';
+  });
+  html += '</div>';
+  return html;
+}
+
+/* ===================== View: Active Projects (landing) ===================== */
+function viewProjects(){
+  var rows = state.projects.filter(matchesSearch).slice().sort(function(a,b){
+    var ra = a.rank===null ? 999 : a.rank, rb = b.rank===null ? 999 : b.rank;
+    return ra - rb;
+  });
+  var ids = rows.map(function(p){ return p.id; });
+  var html = '<div class="view-pad">';
+  html += '<div class="view-toolbar"><span class="view-title">Active Projects</span><span class="view-count">' + rows.length + ' records</span></div>';
+  html += '<div class="view-sub">Dataverse table: Projects &nbsp;·&nbsp; View: Active Projects</div>';
+  if(state.showChart){ html += chartPanelHtml(rows); }
+  html += '<div class="grid-wrap"><table class="data-grid"><thead>' + projectGridHeaderHtml(ids) + '</thead><tbody>';
+  if(rows.length===0){
+    html += '<tr><td colspan="10"><div class="empty-state">No records match your search.</div></td></tr>';
+  } else {
+    rows.forEach(function(p){
+      html += '<tr class="clickable' + (isSelected(p.id)?' selected':'') + '" onclick="openRecord(\'' + p.id + '\',\'info\',\'projects\')">' +
+        '<td class="chk-col">' + rowCheckboxHtml(p.id) + '</td>' + projectRowCells(p) + '</tr>';
+    });
+  }
+  html += '</tbody></table></div>';
+  html += '</div>';
+  return html;
+}
+
+/* ===================== View: Voting Queue ===================== */
+function viewVotingQueue(){
+  var rows = state.projects.filter(matchesSearch).filter(function(p){ return getVoteStats(p).votingStatus !== 'Complete'; });
+  var ids = rows.map(function(p){ return p.id; });
+  var html = '<div class="view-pad">';
+  html += '<div class="view-toolbar"><span class="view-title">Voting Queue</span><span class="view-count">' + rows.length + ' records</span></div>';
+  html += '<div class="view-sub">Projects awaiting full stakeholder review &nbsp;·&nbsp; Dataverse table: Projects</div>';
+  html += '<div class="grid-wrap"><table class="data-grid"><thead><tr><th class="chk-col">' + selectAllHeaderHtml(ids) + '</th><th>Project Number</th><th>Project Title</th><th>Vote Completion</th><th>Consensus</th><th>Recommendation</th><th>Status</th></tr></thead><tbody>';
+  if(rows.length===0){
+    html += '<tr><td colspan="7"><div class="empty-state">No projects awaiting review.</div></td></tr>';
+  } else {
+    rows.forEach(function(p){
+      var st = getVoteStats(p);
+      html += '<tr class="clickable' + (isSelected(p.id)?' selected':'') + '" onclick="openRecord(\'' + p.id + '\',\'voting\',\'votingQueue\')">' +
+        '<td class="chk-col">' + rowCheckboxHtml(p.id) + '</td>' +
+        '<td><a class="row-link" onclick="event.stopPropagation();openRecord(\'' + p.id + '\',\'voting\',\'votingQueue\')">' + escapeHtml(p.projectNumber) + '</a></td>' +
+        '<td>' + escapeHtml(p.title) + '</td>' +
+        '<td class="num-cell">' + st.completed + ' of ' + st.total + ' (' + st.pct + '%)</td>' +
+        '<td class="num-cell">' + consensusDisplay(p) + '</td>' +
+        '<td>' + escapeHtml(p.recommendation || '—') + '</td>' +
+        '<td><span class="badge ' + statusBadgeClass(p.status) + '">' + escapeHtml(p.status) + '</span></td>' +
+        '</tr>';
+    });
+  }
+  html += '</tbody></table></div></div>';
+  return html;
+}
+
+/* ===================== View: Rankings ===================== */
+function viewRankings(){
+  var all = state.projects.filter(matchesSearch);
+  var funded = all.filter(function(p){ return p.status==='Funded'; }).sort(function(a,b){ return a.rank-b.rank; });
+  var prioritized = all.filter(function(p){ return p.status==='Prioritized'; }).sort(function(a,b){ return a.rank-b.rank; });
+  var unprioritized = all.filter(function(p){ return p.status==='Unprioritized'; });
+  var ids = funded.concat(prioritized).concat(unprioritized).map(function(p){ return p.id; });
+  var html = '<div class="view-pad">';
+  html += '<div class="view-toolbar"><span class="view-title">Enterprise Rankings</span><span class="view-count">' + all.length + ' records</span></div>';
+  html += '<div class="view-sub">All active projects ranked by Priority Score across the FY27–FY28 portfolio.</div>';
+  if(state.showChart){ html += chartPanelHtml(funded.concat(prioritized)); }
+  html += '<div class="grid-wrap"><table class="data-grid"><thead>' + projectGridHeaderHtml(ids) + '</thead><tbody>';
+  function groupRows(label, list){
+    var out = '<tr class="group-row"><td colspan="10">' + label + ' (' + list.length + ')</td></tr>';
+    list.forEach(function(p){
+      out += '<tr class="clickable' + (isSelected(p.id)?' selected':'') + '" onclick="openRecord(\'' + p.id + '\',\'info\',\'rankings\')">' +
+        '<td class="chk-col">' + rowCheckboxHtml(p.id) + '</td>' + projectRowCells(p) + '</tr>';
+    });
+    return out;
+  }
+  if(funded.length) html += groupRows('FY27 Funding Line', funded);
+  if(prioritized.length) html += groupRows('Prioritized Line', prioritized);
+  if(unprioritized.length) html += groupRows('Unprioritized', unprioritized);
+  if(all.length===0){ html += '<tr><td colspan="10"><div class="empty-state">No records match your search.</div></td></tr>'; }
+  html += '</tbody></table></div></div>';
+  return html;
+}
+
+/* ===================== View: Funding Scenarios ===================== */
+function rankedForFunding(){
+  return state.projects.filter(function(p){ return p.rank !== null; }).slice().sort(function(a,b){ return a.rank-b.rank; });
+}
+function unrankedForFunding(){
+  return state.projects.filter(function(p){ return p.rank === null; });
+}
+function buildFundingMetaHtml(){
+  var ranked = rankedForFunding();
+  var totalRequested = ranked.reduce(function(s,p){ return s+p.igeSum; }, 0);
+  var cumulative = 0, fundedCount = 0;
+  ranked.forEach(function(p){
+    if(cumulative + p.igeSum <= state.fundingBudget){ cumulative += p.igeSum; fundedCount++; }
+  });
+  var remaining = state.fundingBudget - cumulative;
+  return (
+    '<div class="stat-tile"><div class="stat-label">Total Requested (Ranked)</div><div class="stat-value">' + fmtMoney(totalRequested) + '</div></div>' +
+    '<div class="stat-tile"><div class="stat-label">Projects Funded in Scenario</div><div class="stat-value blue">' + fundedCount + ' of ' + ranked.length + '</div></div>' +
+    '<div class="stat-tile"><div class="stat-label">Remaining Budget</div><div class="stat-value green">' + fmtMoney(remaining) + '</div></div>'
+  );
+}
+function buildScenarioResultsHtml(){
+  var ranked = rankedForFunding();
+  var unranked = unrankedForFunding();
+  var cumulative = 0;
+  var cutoffInserted = false;
+  var html = '<div class="grid-wrap" style="margin-top:14px;"><table class="data-grid"><thead><tr><th>Rank</th><th>Project Number</th><th>Project Title</th><th>IGE Sum</th><th>Cumulative Total</th><th>Scenario Status</th></tr></thead><tbody>';
+  if(ranked.length===0){
+    html += '<tr><td colspan="6"><div class="empty-state">No scored projects available for scenario modeling.</div></td></tr>';
+  } else {
+    ranked.forEach(function(p){
+      var wouldBe = cumulative + p.igeSum;
+      var fits = wouldBe <= state.fundingBudget;
+      if(!fits && !cutoffInserted){
+        html += '<tr class="funding-line-row"><td colspan="6">— Funding Line: ' + fmtMoney(state.fundingBudget) + ' Available —</td></tr>';
+        cutoffInserted = true;
+      }
+      if(fits){ cumulative = wouldBe; }
+      html += '<tr class="' + (fits?'':'below-line') + '"><td class="num-cell">' + p.rank + '</td>' +
+        '<td><a class="row-link" onclick="openRecord(\'' + p.id + '\',\'info\',\'fundingScenarios\')">' + escapeHtml(p.projectNumber) + '</a></td>' +
+        '<td>' + escapeHtml(p.title) + '</td>' +
+        '<td class="num-cell">' + fmtMoney(p.igeSum) + '</td>' +
+        '<td class="num-cell">' + fmtMoney(fits?cumulative:wouldBe) + '</td>' +
+        '<td>' + (fits ? '<span class="badge badge-funded">Funded in Scenario</span>' : '<span class="badge badge-risk-high">Below the Line</span>') + '</td>' +
+        '</tr>';
+    });
+    if(!cutoffInserted){
+      html += '<tr class="funding-line-row"><td colspan="6">— Funding Line: ' + fmtMoney(state.fundingBudget) + ' Available · All Ranked Projects Funded —</td></tr>';
+    }
+  }
+  html += '</tbody></table></div>';
+  if(unranked.length>0){
+    html += '<div class="view-sub" style="margin-top:16px;">Not Yet Scored — Not Eligible for Funding Scenario</div>';
+    html += '<div class="grid-wrap"><table class="data-grid"><thead><tr><th>Project Number</th><th>Project Title</th><th>IGE Sum</th><th>Status</th></tr></thead><tbody>';
+    unranked.forEach(function(p){
+      html += '<tr class="clickable" onclick="openRecord(\'' + p.id + '\',\'info\',\'fundingScenarios\')">' +
+        '<td><a class="row-link">' + escapeHtml(p.projectNumber) + '</a></td>' +
+        '<td>' + escapeHtml(p.title) + '</td>' +
+        '<td class="num-cell">' + fmtMoney(p.igeSum) + '</td>' +
+        '<td><span class="badge ' + statusBadgeClass(p.status) + '">' + escapeHtml(p.status) + '</span></td></tr>';
+    });
+    html += '</tbody></table></div>';
+  }
+  return html;
+}
+function onFundingSliderInput(val){
+  state.fundingBudget = Number(val);
+  var readout = document.getElementById('fundingAmountReadout');
+  if(readout){ readout.textContent = fmtMoney(state.fundingBudget) + ' Available'; }
+  var meta = document.getElementById('fundingMetaRow');
+  if(meta){ meta.innerHTML = buildFundingMetaHtml(); }
+  var results = document.getElementById('scenarioResults');
+  if(results){ results.innerHTML = buildScenarioResultsHtml(); }
+}
+function viewFundingScenarios(){
+  var html = '<div class="view-pad">';
+  html += '<div class="view-toolbar"><span class="view-title">Funding Scenarios</span></div>';
+  html += '<div class="view-sub">Model available funding against the current portfolio ranking to see which projects fall above or below the line.</div>';
+  html += '<div class="funding-panel">';
+  html += '<div class="funding-slider-row">';
+  html += '<div class="funding-amount" id="fundingAmountReadout">' + fmtMoney(state.fundingBudget) + ' Available</div>';
+  html += '<div class="funding-slider-wrap"><input type="range" min="0" max="160" step="1" value="' + state.fundingBudget + '" oninput="onFundingSliderInput(this.value)">' +
+    '<div class="funding-scale"><span>$0M</span><span>$40M</span><span>$80M</span><span>$120M</span><span>$160M</span></div></div>';
+  html += '</div>';
+  html += '<div class="funding-meta-row" id="fundingMetaRow">' + buildFundingMetaHtml() + '</div>';
+  html += '</div>';
+  html += '<div id="scenarioResults">' + buildScenarioResultsHtml() + '</div>';
+  html += '</div>';
+  return html;
+}
+
+/* ===================== View: Scoring Criteria ===================== */
+function viewScoringCriteria(){
+  var ids = SCORING_CRITERIA.map(function(c,i){ return 'sc'+i; });
+  var html = '<div class="view-pad">';
+  html += '<div class="view-toolbar"><span class="view-title">Scoring Criteria</span><span class="view-count">' + SCORING_CRITERIA.length + ' records</span></div>';
+  html += '<div class="view-sub">Dataverse table: Scoring Criteria &nbsp;·&nbsp; View: Active Criteria</div>';
+  html += '<div class="grid-wrap"><table class="data-grid"><thead><tr><th class="chk-col">' + selectAllHeaderHtml(ids) + '</th><th>Criterion</th><th>Weight</th><th>Methodology</th><th>Status</th></tr></thead><tbody>';
+  SCORING_CRITERIA.forEach(function(c,i){
+    var id = 'sc'+i;
+    html += '<tr class="' + (isSelected(id)?'selected':'') + '"><td class="chk-col">' + rowCheckboxHtml(id) + '</td>' +
+      '<td>' + escapeHtml(c.name) + '</td><td class="num-cell">' + c.weight + '</td><td>' + escapeHtml(c.methodology) + '</td>' +
+      '<td><span class="badge badge-active">' + c.status + '</span></td></tr>';
+  });
+  html += '</tbody></table></div></div>';
+  return html;
+}
+
+/* ===================== View: Documents (Governance) ===================== */
+function allDocuments(){
+  var out = [];
+  state.projects.forEach(function(p){
+    p.documents.forEach(function(d, idx){
+      out.push({ id:p.id+'-doc'+idx, name:d.name, type:d.type, status:d.status, regarding:p.title, projectId:p.id });
+    });
+  });
+  return out;
+}
+function viewDocuments(){
+  var docs = allDocuments().filter(function(d){
+    if(!state.searchTerm) return true;
+    var t = state.searchTerm.toLowerCase();
+    return d.name.toLowerCase().indexOf(t)>=0 || d.regarding.toLowerCase().indexOf(t)>=0;
+  });
+  var ids = docs.map(function(d){ return d.id; });
+  var html = '<div class="view-pad">';
+  html += '<div class="view-toolbar"><span class="view-title">Documents</span><span class="view-count">' + docs.length + ' records</span></div>';
+  html += '<div class="view-sub">Dataverse table: Documents &nbsp;·&nbsp; View: All Documents</div>';
+  html += '<div class="grid-wrap"><table class="data-grid"><thead><tr><th class="chk-col">' + selectAllHeaderHtml(ids) + '</th><th>Name</th><th>Type</th><th>Status</th><th>Regarding</th></tr></thead><tbody>';
+  if(docs.length===0){
+    html += '<tr><td colspan="5"><div class="empty-state">No documents match your search.</div></td></tr>';
+  } else {
+    docs.forEach(function(d){
+      html += '<tr class="clickable' + (isSelected(d.id)?' selected':'') + '" onclick="openRecord(\'' + d.projectId + '\',\'documents\',\'documents\')">' +
+        '<td class="chk-col">' + rowCheckboxHtml(d.id) + '</td>' +
+        '<td class="doc-name-cell">' + docBadge(d.type) + escapeHtml(d.name) + '</td>' +
+        '<td>' + escapeHtml(d.type) + '</td>' +
+        '<td>' + docStatusBadge(d.status) + '</td>' +
+        '<td><a class="row-link" onclick="event.stopPropagation();openRecord(\'' + d.projectId + '\',\'documents\',\'documents\')">' + escapeHtml(d.regarding) + '</a></td>' +
+        '</tr>';
+    });
+  }
+  html += '</tbody></table></div></div>';
+  return html;
+}
+
+/* ===================== View: Audit History ===================== */
+function findProjectByNumber(num){
+  for(var i=0;i<state.projects.length;i++){ if(state.projects[i].projectNumber===num) return state.projects[i]; }
+  return null;
+}
+function viewAuditHistory(){
+  var rows = state.audit.filter(function(a){
+    if(!state.searchTerm) return true;
+    var t = state.searchTerm.toLowerCase();
+    return a.record.toLowerCase().indexOf(t)>=0 || a.change.toLowerCase().indexOf(t)>=0;
+  });
+  var html = '<div class="view-pad">';
+  html += '<div class="view-toolbar"><span class="view-title">Audit History</span><span class="view-count">' + rows.length + ' records</span></div>';
+  html += '<div class="view-sub">Dataverse table: Audit Log &nbsp;·&nbsp; View: All Changes</div>';
+  html += '<div class="grid-wrap"><table class="data-grid"><thead><tr><th>Date</th><th>Record</th><th>Change</th><th>Changed By</th><th>Rationale</th></tr></thead><tbody>';
+  if(rows.length===0){
+    html += '<tr><td colspan="5"><div class="empty-state">No audit records match your search.</div></td></tr>';
+  } else {
+    rows.forEach(function(a){
+      var p = findProjectByNumber(a.record);
+      html += '<tr' + (p?(' class="clickable" onclick="openRecord(\''+p.id+'\',\'activity\',\'auditHistory\')"'):'') + '>' +
+        '<td class="num-cell">' + escapeHtml(a.date) + '</td>' +
+        '<td>' + (p?('<a class="row-link">'+escapeHtml(a.record)+'</a>'):escapeHtml(a.record)) + '</td>' +
+        '<td>' + escapeHtml(a.change) + '</td>' +
+        '<td>' + escapeHtml(a.changedBy) + '</td>' +
+        '<td>' + escapeHtml(a.rationale) + '</td>' +
+        '</tr>';
+    });
+  }
+  html += '</tbody></table></div></div>';
+  return html;
+}
+
+/* ===================== View: App Settings ===================== */
+function viewAppSettings(){
+  var html = '<div class="view-pad">';
+  html += '<div class="view-toolbar"><span class="view-title">App Settings</span></div>';
+  html += '<div class="settings-panel">';
+  html += '<h2>About This Prototype</h2>';
+  html += '<p>This is a sandbox-safe executive demo of the CG-SHORE Prioritization Model-Driven App MVP.</p>';
+  html += '<ul>' +
+    '<li>No browser storage — nothing is written to local storage, cookies, or IndexedDB.</li>' +
+    '<li>No backend — there are no servers, APIs, or network calls of any kind.</li>' +
+    '<li>No Dataverse connection — this prototype does not read from or write to Dataverse.</li>' +
+    '<li>In-memory only — all data lives in this browser tab and resets when the page is closed or reloaded.</li>' +
+    '<li>Designed to simulate the future Model-Driven App MVP for CG-SHORE leadership review.</li>' +
+    '</ul>';
+  html += '<div class="settings-divider"></div>';
+  html += '<h2>Data Management</h2>';
+  html += '<p>Reset all votes, scorecards, and audit history back to their original demo state. This does not affect any real system — it only affects this in-memory session.</p>';
+  html += '<button class="btn btn-outline-risk" onclick="resetDemoData()">Reset Demo Data</button>';
+  html += '<div class="settings-divider"></div>';
+  html += '<p class="muted" style="font-size:12px;">Session started ' + todayStr() + '.</p>';
+  html += '</div>';
+  html += '</div>';
+  return html;
+}
+/* ===================== Record shell: header, BPF, tabs ===================== */
+function viewRecord(){
+  var p = findProject(state.recordId);
+  if(!p){ return '<div class="view-pad"><div class="empty-state">Record not found.</div></div>'; }
+  var st = getVoteStats(p);
+  var html = '<div class="record-header">';
+  html += '<button class="back-link" onclick="navigate(\'' + state.recordOrigin + '\')">' + ic('back') + ' Back to ' + escapeHtml(VIEW_PARENT[state.recordOrigin] || 'Projects') + '</button>';
+  html += '<div class="record-title-row"><div class="record-title"><span class="num">' + escapeHtml(p.projectNumber) + '</span>' + escapeHtml(p.title) + '</div>' +
+    '<span class="badge ' + statusBadgeClass(p.status) + '">' + escapeHtml(p.status) + '</span></div>';
+  html += '<div class="record-summary">';
+  html += summaryItem('Priority Score', p.priorityScore===null ? 'No Score' : p.priorityScore);
+  html += summaryItem('IGE Sum', fmtMoney(p.igeSum));
+  html += summaryItem('Consensus', consensusDisplay(p));
+  html += summaryItem('Recommendation', p.recommendation || '—');
+  html += summaryItem('Voting Status', st.votingStatus);
+  html += '</div>';
+  html += '</div>';
+  html += bpfHtml(p);
+  html += tabsHtml(p);
+  html += '<div class="tab-content">' + recordTabContent(p) + '</div>';
+  return html;
+}
+function summaryItem(label, value){
+  return '<div class="summary-item"><div class="summary-label">' + escapeHtml(label) + '</div><div class="summary-value">' + escapeHtml(String(value)) + '</div></div>';
+}
+function bpfHtml(p){
+  var html = '<div class="bpf">';
+  BPF_STAGES.forEach(function(label, idx){
+    var cls = 'future';
+    if(idx < p.bpfStage){ cls = 'complete'; }
+    else if(idx === p.bpfStage){ cls = 'active'; }
+    html += '<button type="button" class="bpf-stage ' + cls + '" onclick="setBpfStage(\'' + p.id + '\',' + idx + ')">' +
+      '<span class="stage-num">' + (cls==='complete' ? '✓' : (idx+1)) + '</span>' + escapeHtml(label) + '</button>';
+  });
+  html += '</div>';
+  return html;
+}
+function setBpfStage(projectId, idx){
+  var p = findProject(projectId);
+  if(!p) return;
+  p.bpfStage = idx;
+  render();
+  toast('Stage set to "' + BPF_STAGES[idx] + '" (session only).', 'info');
+}
+var RECORD_TABS = [
+  {key:'info', label:'Project Information'},
+  {key:'voting', label:'Voting'},
+  {key:'scorecard', label:'Prioritization Scorecard'},
+  {key:'documents', label:'Documents'},
+  {key:'activity', label:'Activity'}
+];
+function tabsHtml(){
+  var html = '<div class="tabs">';
+  RECORD_TABS.forEach(function(t){
+    html += '<button class="tab-btn' + (state.recordTab===t.key?' active':'') + '" onclick="setRecordTab(\'' + t.key + '\')">' + escapeHtml(t.label) + '</button>';
+  });
+  html += '</div>';
+  return html;
+}
+function recordTabContent(p){
+  if(state.recordTab==='info') return tabProjectInformation(p);
+  if(state.recordTab==='voting') return tabVoting(p);
+  if(state.recordTab==='scorecard') return tabScorecard(p);
+  if(state.recordTab==='documents') return tabDocuments(p);
+  if(state.recordTab==='activity') return tabActivity(p);
+  return '';
+}
+
+/* ===================== Tab: Project Information ===================== */
+function fieldHtml(label, value, full, block){
+  return '<div class="field' + (full?' full':'') + '"><div class="field-label">' + escapeHtml(label) + '</div><div class="field-value' + (block?' block':'') + '">' + escapeHtml(value) + '</div></div>';
+}
+function tabProjectInformation(p){
+  var html = '<div class="form-cols">';
+  html += '<div class="form-main">';
+  html += '<div class="form-section"><div class="section-title">General</div><div class="field-grid">' +
+    fieldHtml('Project Number', p.projectNumber) +
+    fieldHtml('Project Title', p.title) +
+    fieldHtml('Sponsor', p.sponsor) +
+    fieldHtml('Owner', p.owner) +
+    fieldHtml('Mission Area', p.missionArea) +
+    fieldHtml('District', p.district) +
+    fieldHtml('Location', p.location) +
+    fieldHtml('Requested Fiscal Year', p.requestedFY) +
+    '</div></div>';
+  html += '<div class="form-section"><div class="section-title">Investment Information</div><div class="field-grid">' +
+    fieldHtml('IGE Sum', fmtMoney(p.igeSum)) +
+    fieldHtml('Current Condition', p.currentCondition) +
+    fieldHtml('Operational Risk', p.operationalRisk) +
+    fieldHtml('Funding Status', p.fundingStatus) +
+    fieldHtml('Executive Summary', p.execSummary, true, true) +
+    '</div></div>';
+  html += '</div>';
+  html += '<div class="side-col">';
+  html += '<div class="side-card"><div class="side-card-title">Leadership Recommendation</div><div class="side-big-num" style="font-size:18px;">' + escapeHtml(p.recommendation || '—') + '</div><div class="side-big-sub">' + escapeHtml(p.fundingStatus) + '</div></div>';
+  html += '<div class="side-card"><div class="side-card-title">Priority Score</div><div class="side-big-num">' + (p.priorityScore===null?'—':p.priorityScore) + '<span style="font-size:15px;color:var(--text-muted);">/100</span></div><div class="side-big-sub">Consensus: ' + consensusDisplay(p) + '</div></div>';
+  html += '<div class="side-card"><div class="side-card-title">Timeline Snapshot</div><div class="tl-mini">';
+  p.timeline.forEach(function(t){
+    html += '<div class="tl-mini-item"><span class="lbl">' + escapeHtml(t[0]) + '</span><span class="dt">' + escapeHtml(t[1]) + '</span></div>';
+  });
+  html += '</div></div>';
+  html += '</div>';
+  html += '</div>';
+  return html;
+}
+
+/* ===================== Tab: Voting ===================== */
+function statTile(label, value, colorClass){
+  return '<div class="stat-tile"><div class="stat-label">' + escapeHtml(label) + '</div><div class="stat-value' + (colorClass?(' '+colorClass):'') + ' small">' + escapeHtml(String(value)) + '</div></div>';
+}
+function distRow(label, pct, cls){
+  return '<div class="dist-row"><div class="dist-label">' + escapeHtml(label) + '</div><div class="dist-track"><div class="dist-fill ' + cls + '" style="width:' + pct + '%;"></div></div><div class="dist-pct">' + pct + '%</div></div>';
+}
+function decisionStatus(p){
+  if(p.status==='Funded') return 'Approved – Funded';
+  if(p.status==='Prioritized') return 'Approved – Prioritized';
+  return 'Pending Stakeholder Review';
+}
+function voteQualityLabel(st){
+  if(st.consensusPct===null) return 'Pending';
+  if(st.consensusPct>=75) return 'Favorable';
+  if(st.consensusPct>=50) return 'Mixed';
+  return 'Unfavorable';
+}
+function scoreSliderHtml(key, label, val){
+  return '<div class="score-row"><div class="score-head"><span>' + escapeHtml(label) + '</span><span class="out" id="out-' + key + '">' + val + '</span></div>' +
+    '<input type="range" min="1" max="10" step="1" value="' + val + '" id="score-' + key + '" oninput="document.getElementById(\'out-' + key + '\').textContent=this.value">' +
+    '</div>';
+}
+function tabVoting(p){
+  var st = getVoteStats(p);
+  var draft = getDraft(p.id);
+  var html = '';
+  html += '<div class="stat-row">';
+  html += statTile('Vote Completion', st.completed + ' of ' + st.total + ' (' + st.pct + '%)');
+  html += statTile('Average Vote', voteQualityLabel(st));
+  html += statTile('Consensus %', st.consensusPct===null?'—':st.consensusPct+'%', 'blue');
+  html += statTile('Recommendation', p.recommendation || '—');
+  html += statTile('Decision Status', decisionStatus(p));
+  html += '</div>';
+
+  html += '<div class="form-section"><div class="section-title">Concurrence Distribution</div>';
+  html += distRow('Concur', st.concurPct, 'concur');
+  html += distRow('Concur with Conditions', st.cwcPct, 'cwc');
+  html += distRow('Non-Concur', st.noncurPct, 'noncur');
+  html += '</div>';
+
+  html += '<div class="form-section"><div class="section-title">Voting Responses</div>';
+  html += '<div class="grid-wrap"><table class="data-grid"><thead><tr><th>Voting Member</th><th>Recommendation</th><th>Concurrence</th><th>Status</th><th>Comment</th></tr></thead><tbody>';
+  p.votes.forEach(function(v){
+    var shortComment = v.comment ? (v.comment.length>60 ? v.comment.slice(0,60)+'…' : v.comment) : '';
+    html += '<tr><td>' + escapeHtml(v.member) + '</td>' +
+      '<td>' + (v.recommendation ? escapeHtml(v.recommendation) : '<span class="muted">—</span>') + '</td>' +
+      '<td>' + (v.concurrence ? escapeHtml(v.concurrence) : '<span class="muted">—</span>') + '</td>' +
+      '<td>' + (v.status==='Complete' ? '<span class="badge badge-funded">Complete</span>' : '<span class="badge badge-unprioritized">Pending</span>') + '</td>' +
+      '<td title="' + escapeHtml(v.comment) + '">' + (shortComment ? escapeHtml(shortComment) : '<span class="muted">—</span>') + '</td>' +
+      '</tr>';
+  });
+  html += '</tbody></table></div></div>';
+
+  html += '<div class="vote-form">';
+  html += '<div class="section-title" style="border:none;margin-bottom:16px;">Submit Recommendation</div>';
+  html += '<div id="voteError" class="error-banner"></div>';
+  html += '<div class="vf-label">Recommendation <span class="req">*</span></div>';
+  html += '<div class="pill-group" id="pillRec" data-value="' + escapeHtml(draft.recommendation) + '">';
+  ['Fund','Prioritize','Do Not Prioritize'].forEach(function(opt){
+    html += '<button type="button" class="pill-option' + (draft.recommendation===opt?' selected':'') + '" onclick="pickPill(\'pillRec\', this, \'' + opt + '\')">' + opt + '</button>';
+  });
+  html += '</div>';
+  html += '<div class="vf-label">Concurrence <span class="req">*</span></div>';
+  html += '<div class="pill-group" id="pillConc" data-value="' + escapeHtml(draft.concurrence) + '">';
+  ['Concur','Concur with Conditions','Non-Concur'].forEach(function(opt){
+    html += '<button type="button" class="pill-option' + (draft.concurrence===opt?' selected':'') + '" onclick="pickPill(\'pillConc\', this, \'' + opt + '\')">' + opt + '</button>';
+  });
+  html += '</div>';
+  html += '<div class="vf-label">Scorecard Input (1–10)</div>';
+  html += '<div class="score-grid">';
+  html += scoreSliderHtml('mission','Mission Impact', draft.scores.mission);
+  html += scoreSliderHtml('risk','Risk Reduction', draft.scores.risk);
+  html += scoreSliderHtml('strategic','Strategic Alignment', draft.scores.strategic);
+  html += scoreSliderHtml('cost','Cost Effectiveness', draft.scores.cost);
+  html += '</div>';
+  html += '<div class="vf-label">Comment / Rationale <span class="req">*</span></div>';
+  html += '<div class="comment-box"><textarea id="voteComment" placeholder="Explain the basis for this recommendation..." oninput="document.getElementById(\'voteError\').style.display=\'none\'">' + escapeHtml(draft.comment) + '</textarea></div>';
+  html += '<div class="form-actions">';
+  html += '<button class="btn btn-primary" onclick="submitRecommendation(\'' + p.id + '\')">Submit Recommendation</button>';
+  html += '<button class="btn btn-secondary" onclick="saveDraftVote(\'' + p.id + '\')">Save Draft</button>';
+  if(draft.savedAt){ html += '<span class="saved-note">Draft saved ' + escapeHtml(draft.savedAt) + '</span>'; }
+  html += '</div>';
+  html += '</div>';
+  return html;
+}
+function pickPill(groupId, el, val){
+  var group = document.getElementById(groupId);
+  group.dataset.value = val;
+  var opts = group.querySelectorAll('.pill-option');
+  for(var i=0;i<opts.length;i++){ opts[i].classList.remove('selected'); }
+  el.classList.add('selected');
+  var err = document.getElementById('voteError');
+  if(err){ err.style.display='none'; }
+}
+function readVoteFormValues(){
+  var pillRecEl = document.getElementById('pillRec');
+  var pillConcEl = document.getElementById('pillConc');
+  var rec = pillRecEl ? pillRecEl.dataset.value : '';
+  var conc = pillConcEl ? pillConcEl.dataset.value : '';
+  var mission = Number(document.getElementById('score-mission').value);
+  var risk = Number(document.getElementById('score-risk').value);
+  var strategic = Number(document.getElementById('score-strategic').value);
+  var cost = Number(document.getElementById('score-cost').value);
+  var comment = document.getElementById('voteComment').value;
+  return { recommendation: rec || '', concurrence: conc || '', scores:{mission:mission,risk:risk,strategic:strategic,cost:cost}, comment: comment };
+}
+function saveDraftVote(projectId){
+  var vals = readVoteFormValues();
+  var draft = getDraft(projectId);
+  draft.recommendation = vals.recommendation;
+  draft.concurrence = vals.concurrence;
+  draft.scores = vals.scores;
+  draft.comment = vals.comment;
+  draft.savedAt = todayStr();
+  render();
+  toast('Draft saved for this session.', 'info');
+}
+function submitRecommendation(projectId){
+  var p = findProject(projectId);
+  if(!p) return;
+  var vals = readVoteFormValues();
+  var missing = [];
+  if(!vals.recommendation){ missing.push('Recommendation'); }
+  if(!vals.concurrence){ missing.push('Concurrence'); }
+  if(!vals.comment || !vals.comment.trim()){ missing.push('Comment / Rationale'); }
+  if(missing.length>0){
+    var err = document.getElementById('voteError');
+    if(err){
+      err.textContent = 'Please complete the following before submitting: ' + missing.join(', ') + '.';
+      err.style.display = 'block';
+    }
+    return;
+  }
+  var newVote = vote('You (Leadership Reviewer)', vals.recommendation, vals.concurrence, 'Complete', vals.comment.trim());
+  p.votes.push(newVote);
+  p.recommendation = vals.recommendation;
+  var dateStr = todayStr();
+  p.activities.unshift(act('Recommendation submitted', dateStr, 'You (Leadership Reviewer)', 'You submitted a recommendation: ' + vals.recommendation + ' / ' + vals.concurrence + '.'));
+  state.audit.unshift({ date:dateStr, record:p.projectNumber, change:'Vote recorded: You (Leadership Reviewer) (' + vals.recommendation + ' / ' + vals.concurrence + ')', changedBy:'You (Leadership Reviewer)', rationale: vals.comment.trim() });
+  delete state.draftByProject[projectId];
+  render();
+  toast('Recommendation submitted for ' + p.projectNumber + '.', 'success');
+}
+
+/* ===================== Tab: Prioritization Scorecard ===================== */
+function progressRow(label, val, max){
+  var pct = Math.round((val/max)*100);
+  return '<div class="progress-row"><div class="progress-head"><span>' + escapeHtml(label) + '</span><span class="val">' + val + ' / ' + max + '</span></div>' +
+    '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%;"></div></div></div>';
+}
+function tabScorecard(p){
+  var sc = p.scorecard;
+  var scored = sc.mission !== null;
+  var html = '<div class="form-section">';
+  html += '<div class="section-title">Weighted Scorecard</div>';
+  if(!scored){
+    html += '<div class="empty-state">Scoring has not yet been completed for this project.</div>';
+  } else {
+    html += progressRow('Mission Impact', sc.mission, 35);
+    html += progressRow('Operational Risk Reduction', sc.risk, 25);
+    html += progressRow('Strategic Alignment', sc.strategic, 20);
+    html += progressRow('Cost Effectiveness', sc.cost, 10);
+    html += progressRow('Readiness Impact', sc.readiness, 10);
+  }
+  html += '</div>';
+  html += '<div class="stat-row">';
+  html += statTile('Final Weighted Score', scored ? (scoreFinal(sc) + ' / 100') : 'Not Scored', 'blue');
+  html += statTile('Consensus %', consensusDisplay(p));
+  html += statTile('Funding Tier', sc.tier);
+  html += statTile('Funding Line Position', sc.position);
+  html += '</div>';
+  html += '<div class="form-section"><div class="section-title">Decision Rationale</div><div class="field-value block">' + escapeHtml(sc.rationale) + '</div></div>';
+  return html;
+}
+
+/* ===================== Tab: Documents ===================== */
+function tabDocuments(p){
+  var html = '<div class="form-section"><div class="section-title">Related Documents</div>';
+  html += '<div class="grid-wrap"><table class="data-grid"><thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Regarding</th></tr></thead><tbody>';
+  p.documents.forEach(function(d){
+    html += '<tr><td class="doc-name-cell">' + docBadge(d.type) + escapeHtml(d.name) + '</td><td>' + escapeHtml(d.type) + '</td><td>' + docStatusBadge(d.status) + '</td><td>' + escapeHtml(p.title) + '</td></tr>';
+  });
+  html += '</tbody></table></div></div>';
+  return html;
+}
+
+/* ===================== Tab: Activity ===================== */
+function tabActivity(p){
+  var html = '<div class="form-section"><div class="section-title">Activity Timeline</div>';
+  html += '<div class="timeline">';
+  p.activities.forEach(function(a, idx){
+    html += '<div class="timeline-item">' +
+      '<div class="tl-rail"><div class="timeline-dot"></div>' + (idx<p.activities.length-1 ? '<div class="timeline-line"></div>' : '') + '</div>' +
+      '<div class="timeline-body">' +
+      '<div class="timeline-title">' + escapeHtml(a.type) + '</div>' +
+      '<div class="timeline-meta">' + escapeHtml(a.date) + ' · ' + escapeHtml(a.by) + ' · Regarding: ' + escapeHtml(p.projectNumber) + '</div>' +
+      '<div class="timeline-detail">' + escapeHtml(a.detail) + '</div>' +
+      '</div></div>';
+  });
+  html += '</div></div>';
+  html += '<div class="add-activity"><div class="section-title" style="border:none;margin-bottom:12px;">Add Activity</div>';
+  html += '<div class="aa-row">';
+  html += '<div class="aa-field"><label>Activity Type</label><select id="actType"><option>Note</option><option>Task</option><option>Phone Call</option><option>Email</option></select></div>';
+  html += '<div class="aa-field"><label>Regarding</label><input type="text" value="' + escapeHtml(p.projectNumber + ' – ' + p.title) + '" disabled></div>';
+  html += '</div>';
+  html += '<div class="aa-field" style="width:100%;"><label>Note</label><div class="comment-box"><textarea id="actNote" placeholder="Add a note about this project..."></textarea></div></div>';
+  html += '<button class="btn btn-primary" onclick="addActivity(\'' + p.id + '\')">Add</button>';
+  html += '</div>';
+  return html;
+}
+function addActivity(projectId){
+  var p = findProject(projectId);
+  if(!p) return;
+  var type = document.getElementById('actType').value;
+  var note = document.getElementById('actNote').value;
+  if(!note || !note.trim()){
+    toast('Enter a note before adding this activity.', 'error');
+    return;
+  }
+  p.activities.unshift(act(type, todayStr(), 'You (Leadership Reviewer)', note.trim()));
+  render();
+  toast('Activity added.', 'success');
+}
+
+function resetDemoData(){
+  state.projects = seedProjects();
+  state.audit = seedAudit();
+  state.draftByProject = {};
+  state.showChart = false;
+  state.fundingBudget = 100;
+  state.searchTerm = '';
+  state.selectedIds = {};
+  var gs = document.getElementById('globalSearch');
+  if(gs){ gs.value=''; }
+  navigate('projects');
+  toast('Demo data has been reset for this session.', 'info');
+}
+
+/* ===================== Expose handlers used by inline attributes ===================== */
+window.toastInfo = toastInfo;
+window.onGlobalSearch = onGlobalSearch;
+window.toggleSitemap = toggleSitemap;
+window.setArea = setArea;
+window.navigate = navigate;
+window.openRecord = openRecord;
+window.setRecordTab = setRecordTab;
+window.toggleChart = toggleChart;
+window.toggleRowSelect = toggleRowSelect;
+window.toggleSelectAll = toggleSelectAll;
+window.dispatchCommand = dispatchCommand;
+window.setBpfStage = setBpfStage;
+window.pickPill = pickPill;
+window.saveDraftVote = saveDraftVote;
+window.submitRecommendation = submitRecommendation;
+window.onFundingSliderInput = onFundingSliderInput;
+window.addActivity = addActivity;
+window.resetDemoData = resetDemoData;
+
+/* ===================== Bootstrap ===================== */
+render();
+
+})();
+</script>
+</body>
+</html>
+
