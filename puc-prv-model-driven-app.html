@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USCG PUC &amp; PRV Management — Model-Driven App Prototype</title>
+<style>
+:root{
+  --suite-bg:#11100f;
+  --maker-bg:#2f1b47;
+  --maker-accent:#a67bd6;
+  --blue:#0078d4;
+  --blue-dark:#005a9e;
+  --page-bg:#f8f7f6;
+  --panel:#ffffff;
+  --border-light:#edebe9;
+  --border-dark:#d2d0ce;
+  --text:#323130;
+  --text-muted:#605e5c;
+  --success:#107c10;
+  --success-bg:#dff6dd;
+  --warning:#ffb900;
+  --warning-bg:#fff4ce;
+  --risk:#a4262c;
+  --risk-bg:#fde7e9;
+  --blue-bg:#deecf9;
+  --gray-bg:#f3f2f1;
+  --purple:#6b2fa3;
+  --purple-bg:#f3e8fd;
+  --green:#86bc25;
+  --green-bg:#eef6dc;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;margin:0;padding:0;font-family:"Segoe UI","Segoe UI Web",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;font-size:14px;color:var(--text);background:var(--page-bg);-webkit-font-smoothing:antialiased;}
+button,input,textarea,select{font-family:inherit;font-size:inherit;color:inherit;}
+button{cursor:pointer;}
+ul{margin:0;padding:0;}
+li{list-style:none;}
+a{color:var(--blue);text-decoration:none;cursor:pointer;}
+a:hover{text-decoration:underline;}
+svg.ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block;}
+
+#appShell{display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+
+/* ===== Suite header ===== */
+.suite-header{height:48px;min-height:48px;background:var(--suite-bg);color:#fff;display:flex;align-items:center;padding:0 8px;gap:4px;z-index:30;transition:background .15s ease;}
+.suite-header.maker{background:var(--maker-bg);}
+.suite-btn{background:transparent;border:none;color:#fff;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:2px;opacity:.9;}
+.suite-btn:hover{background:rgba(255,255,255,.1);opacity:1;}
+.suite-divider{width:1px;height:24px;background:rgba(255,255,255,.2);margin:0 4px;}
+.suite-title{font-size:15px;font-weight:600;white-space:nowrap;padding:0 4px;display:flex;align-items:center;gap:8px;}
+.suite-title small{font-weight:400;color:rgba(255,255,255,.65);font-size:12px;}
+.mode-switch{display:flex;align-items:center;gap:6px;margin-left:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:3px;}
+.mode-switch button{border:none;background:none;color:rgba(255,255,255,.8);font-size:12px;font-weight:600;padding:5px 12px;border-radius:11px;}
+.mode-switch button.active{background:#fff;color:var(--suite-bg);}
+.suite-header.maker .mode-switch button.active{color:var(--maker-bg);}
+.suite-actions{display:flex;align-items:center;gap:2px;margin-left:auto;}
+.avatar{width:28px;height:28px;border-radius:50%;background:#5b5fc7;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;margin-left:6px;border:none;}
+.env-chip{font-size:11px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);padding:3px 10px;border-radius:10px;margin-left:10px;white-space:nowrap;}
+
+/* ===== Breadcrumb ===== */
+.breadcrumb-bar{height:40px;min-height:40px;background:var(--panel);border-bottom:1px solid var(--border-light);display:flex;align-items:center;padding:0 16px;gap:6px;font-size:14px;color:var(--text);z-index:20;}
+.crumb{display:flex;align-items:center;gap:6px;color:var(--text-muted);}
+.crumb.current{color:var(--text);font-weight:600;}
+.crumb-btn{background:none;border:none;padding:2px 4px;color:inherit;font:inherit;font-weight:inherit;border-radius:2px;}
+.crumb-btn:hover{background:var(--gray-bg);text-decoration:underline;}
+.crumb-sep{color:var(--border-dark);}
+
+/* ===== Command bar ===== */
+.command-bar{min-height:44px;background:#faf9f8;border-bottom:1px solid var(--border-light);display:flex;align-items:center;padding:4px 10px;gap:2px;flex-wrap:wrap;}
+.cmd-btn{background:transparent;border:1px solid transparent;border-radius:2px;display:flex;align-items:center;gap:6px;padding:6px 10px;color:var(--text);font-size:13px;line-height:1;}
+.cmd-btn svg{stroke:var(--blue-dark);}
+.cmd-btn:hover{background:var(--gray-bg);border-color:var(--border-dark);}
+.cmd-btn.primary{color:var(--blue-dark);font-weight:600;}
+.cmd-sep{width:1px;height:24px;background:var(--border-dark);margin:0 6px;}
+
+/* ===== Body layout ===== */
+.app-body{flex:1;display:flex;overflow:hidden;}
+
+/* ===== Sitemap ===== */
+.sitemap{width:250px;min-width:250px;background:#faf9f8;border-right:1px solid var(--border-light);display:flex;flex-direction:column;overflow:hidden;}
+.sitemap-head{height:40px;display:flex;align-items:center;padding:0 12px;gap:8px;border-bottom:1px solid var(--border-light);font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;}
+.sitemap-scroll{flex:1;overflow-y:auto;padding:8px 0;}
+.sitemap-group-title{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;padding:12px 16px 4px;}
+.sitemap-item{display:flex;align-items:center;gap:10px;padding:7px 16px;color:var(--text);cursor:pointer;border-left:3px solid transparent;font-size:13px;}
+.sitemap-item svg{stroke:var(--text-muted);flex:none;}
+.sitemap-item:hover{background:var(--gray-bg);}
+.sitemap-item.active{background:var(--blue-bg);border-left-color:var(--blue);font-weight:600;}
+.sitemap-item.active svg{stroke:var(--blue-dark);}
+.sitemap.maker .sitemap-item.active{background:var(--purple-bg);border-left-color:var(--purple);}
+.sitemap.maker .sitemap-item.active svg{stroke:var(--purple);}
+.sitemap-footer{border-top:1px solid var(--border-light);padding:6px;display:flex;flex-direction:column;gap:2px;}
+.area-btn{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:2px;border:none;background:none;color:var(--text-muted);font-size:13px;text-align:left;width:100%;}
+.area-btn svg{stroke:var(--text-muted);flex:none;}
+.area-btn:hover{background:var(--gray-bg);}
+.area-btn.active{background:var(--suite-bg);color:#fff;}
+.area-btn.active svg{stroke:#fff;}
+
+/* ===== Main content ===== */
+.main-content{flex:1;overflow-y:auto;background:var(--page-bg);}
+.view-pad{padding:16px 20px 40px;}
+.view-toolbar{display:flex;align-items:baseline;gap:10px;margin-bottom:4px;flex-wrap:wrap;}
+.view-title{font-size:20px;font-weight:600;color:var(--text);}
+.view-count{font-size:13px;color:var(--text-muted);}
+.view-sub{font-size:13px;color:var(--text-muted);margin:0 0 12px;}
+.page-title{font-size:20px;font-weight:600;color:var(--text);margin-bottom:4px;}
+.page-sub{font-size:13px;color:var(--text-muted);margin:0 0 16px;}
+
+/* ===== Data grid ===== */
+.grid-wrap{background:var(--panel);border:1px solid var(--border-light);border-radius:2px;overflow-x:auto;}
+table.data-grid{width:100%;border-collapse:collapse;font-size:13px;min-width:760px;}
+table.data-grid thead th{position:sticky;top:0;background:#faf9f8;border-bottom:1px solid var(--border-dark);text-align:left;padding:8px 12px;font-weight:600;color:var(--text);white-space:nowrap;z-index:1;}
+table.data-grid td{padding:8px 12px;border-bottom:1px solid var(--border-light);vertical-align:middle;color:var(--text);}
+table.data-grid tbody tr{background:var(--panel);}
+table.data-grid tbody tr.clickable:hover{background:#f3f9fd;cursor:pointer;}
+.row-link{color:var(--blue);font-weight:600;}
+.row-link:hover{text-decoration:underline;}
+.muted{color:var(--text-muted);}
+.num-cell{font-variant-numeric:tabular-nums;text-align:right;}
+
+/* ===== Badges ===== */
+.badge{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11.5px;font-weight:600;white-space:nowrap;}
+.badge-draft{background:var(--gray-bg);color:var(--text-muted);}
+.badge-submitted{background:var(--blue-bg);color:var(--blue-dark);}
+.badge-review{background:var(--blue-bg);color:var(--blue-dark);}
+.badge-approved{background:var(--success-bg);color:var(--success);}
+.badge-completed{background:var(--success-bg);color:var(--success);}
+.badge-rejected{background:var(--risk-bg);color:var(--risk);}
+.badge-returned{background:var(--warning-bg);color:#8a6d00;}
+.badge-pending{background:var(--warning-bg);color:#8a6d00;}
+.badge-cancelled{background:var(--gray-bg);color:var(--text-muted);}
+.badge-system{background:var(--purple-bg);color:var(--purple);}
+.badge-queue{background:var(--green-bg);color:#4c6b12;}
+.badge-days-ok{background:var(--success-bg);color:var(--success);}
+.badge-days-warn{background:var(--warning-bg);color:#8a6d00;}
+.badge-days-late{background:var(--risk-bg);color:var(--risk);}
+
+/* ===== Stat tiles / dashboard ===== */
+.stat-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+.stat-tile{flex:1;min-width:160px;background:var(--panel);border:1px solid var(--border-light);border-radius:2px;padding:12px 14px;}
+.stat-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px;}
+.stat-value{font-size:24px;font-weight:700;color:var(--text);}
+.stat-value.blue{color:var(--blue-dark);}
+.stat-value.green{color:var(--success);}
+.stat-value.risk{color:var(--risk);}
+.stat-sub{font-size:11.5px;color:var(--text-muted);margin-top:2px;}
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.dash-grid.wide{grid-template-columns:2fr 1fr;}
+.chart-panel{background:var(--panel);border:1px solid var(--border-light);border-radius:2px;padding:14px 16px;margin-bottom:14px;}
+.chart-panel-title{font-size:13px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:10px;}
+.chart-row{display:flex;align-items:center;gap:10px;padding:4px 0;font-size:13px;}
+.chart-label{width:210px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);}
+.chart-track{flex:1;height:14px;background:var(--gray-bg);border-radius:2px;overflow:hidden;display:flex;}
+.chart-fill{height:100%;}
+.chart-fill.a{background:var(--blue);}
+.chart-fill.b{background:var(--green);}
+.chart-value{width:80px;text-align:right;flex:none;color:var(--text-muted);font-variant-numeric:tabular-nums;}
+.legend-row{display:flex;gap:14px;margin-top:8px;font-size:12px;color:var(--text-muted);}
+.legend-dot{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:5px;}
+
+/* ===== Tabs ===== */
+.tabs{display:flex;background:var(--panel);border-bottom:1px solid var(--border-light);padding:0 20px;overflow-x:auto;}
+.tab-btn{padding:11px 4px;margin-right:26px;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-muted);font-size:13px;font-weight:600;white-space:nowrap;}
+.tab-btn:hover{color:var(--text);}
+.tab-btn.active{color:var(--blue-dark);border-bottom-color:var(--blue);}
+.tab-content{padding:20px 24px 48px;}
+
+/* ===== Record header ===== */
+.record-header{background:var(--panel);border-bottom:1px solid var(--border-light);padding:14px 22px 0;}
+.back-link{display:flex;align-items:center;gap:4px;color:var(--blue);font-size:12px;background:none;border:none;padding:0;margin-bottom:8px;}
+.back-link:hover{text-decoration:underline;}
+.record-title-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:10px;}
+.record-title{font-size:21px;font-weight:600;color:var(--text);}
+.record-title .num{color:var(--text-muted);font-weight:400;margin-right:8px;}
+.record-summary{display:flex;gap:26px;flex-wrap:wrap;padding-bottom:14px;}
+.summary-item{display:flex;flex-direction:column;gap:2px;}
+.summary-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em;}
+.summary-value{font-size:14px;font-weight:600;color:var(--text);}
+.banner{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-radius:2px;font-size:13px;margin-bottom:14px;}
+.banner-error{background:var(--risk-bg);color:var(--risk);border:1px solid #f3c6c9;}
+.banner-info{background:var(--blue-bg);color:var(--blue-dark);border:1px solid #c7e0f4;}
+.banner-warn{background:var(--warning-bg);color:#8a6d00;border:1px solid #ffe8a3;}
+.banner svg{flex:none;margin-top:1px;}
+
+/* ===== Form layout ===== */
+.form-cols{display:flex;gap:20px;align-items:flex-start;}
+.form-main{flex:1;min-width:0;}
+.side-col{width:300px;flex:none;display:flex;flex-direction:column;gap:14px;}
+.form-section{background:var(--panel);border:1px solid var(--border-light);border-radius:2px;padding:16px 20px;margin-bottom:16px;}
+.section-title{font-size:13px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.03em;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--border-light);}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;}
+.field{display:flex;flex-direction:column;gap:3px;}
+.field.full{grid-column:1 / -1;}
+.field-label{font-size:12px;color:var(--text-muted);}
+.field-value{font-size:14px;color:var(--text);padding-bottom:6px;border-bottom:1px solid var(--border-light);min-height:20px;}
+.field-value.block{border-bottom:none;line-height:1.5;}
+.field-value.locked{color:var(--text-muted);background:#fbfbfa;padding:4px 6px;border-radius:2px;border-bottom:1px solid var(--border-light);display:flex;align-items:center;gap:6px;}
+.field-value.locked svg{width:12px;height:12px;stroke:var(--text-muted);}
+
+.side-card{background:var(--panel);border:1px solid var(--border-light);border-radius:2px;padding:14px 16px;}
+.side-card.accent{border-left:3px solid var(--blue);}
+.side-card.accent-green{border-left:3px solid var(--green);}
+.side-card-title{font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;}
+.side-big{font-size:16px;font-weight:700;color:var(--text);}
+.side-big-sub{font-size:12px;color:var(--text-muted);margin-top:2px;}
+.pq-item{display:flex;flex-direction:column;gap:1px;padding:7px 0;border-bottom:1px solid var(--border-light);}
+.pq-item:last-child{border-bottom:none;}
+.pq-queue{font-size:12.5px;font-weight:600;color:var(--text);}
+.pq-meta{font-size:11.5px;color:var(--text-muted);}
+.kv-row{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:12.5px;}
+.kv-row .k{color:var(--text-muted);}
+.kv-row .v{color:var(--text);font-weight:600;text-align:right;}
+
+/* ===== Subgrids ===== */
+.subgrid-title{font-size:13px;font-weight:700;color:var(--text);margin:18px 0 8px;display:flex;align-items:center;gap:8px;}
+.subgrid-title .cnt{font-weight:400;color:var(--text-muted);font-size:12px;}
+
+/* ===== Maker mode: table/schema browser ===== */
+.maker-layout{display:flex;gap:0;height:100%;}
+.maker-list{width:280px;flex:none;background:var(--panel);border-right:1px solid var(--border-light);overflow-y:auto;}
+.maker-list-group{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;padding:12px 14px 6px;}
+.maker-list-item{padding:9px 14px;font-size:13px;color:var(--text);cursor:pointer;border-left:3px solid transparent;}
+.maker-list-item:hover{background:var(--gray-bg);}
+.maker-list-item.active{background:var(--purple-bg);border-left-color:var(--purple);font-weight:600;color:var(--purple);}
+.maker-detail{flex:1;overflow-y:auto;padding:18px 24px 40px;}
+.schema-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--border-light);font-size:13px;}
+.schema-row:last-child{border-bottom:none;}
+.schema-col-icon{width:22px;height:22px;border-radius:3px;background:var(--gray-bg);display:flex;align-items:center;justify-content:center;flex:none;font-size:10px;font-weight:700;color:var(--text-muted);}
+.schema-col-name{flex:1;}
+.schema-col-type{color:var(--text-muted);font-size:12px;}
+
+/* ===== ERD ===== */
+.erd-wrap{background:var(--panel);border:1px solid var(--border-light);border-radius:2px;padding:20px;overflow-x:auto;}
+.erd-box{fill:#ffffff;stroke:var(--border-dark);stroke-width:1.2;rx:4;}
+.erd-box.ref{fill:#eef6dc;stroke:#b9d67f;}
+.erd-box.txn{fill:#deecf9;stroke:#8ec2ea;}
+.erd-box.audit{fill:#f3e8fd;stroke:#c9a4e8;}
+.erd-label{font-size:12px;fill:var(--text);font-family:"Segoe UI",Arial,sans-serif;font-weight:600;}
+.erd-line{stroke:var(--text-muted);stroke-width:1.2;fill:none;}
+.erd-rel-label{font-size:10px;fill:var(--text-muted);font-family:"Segoe UI",Arial,sans-serif;}
+
+/* ===== Security matrix ===== */
+.role-select-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.role-select-row select{border:1px solid var(--border-dark);border-radius:2px;padding:7px 10px;font-size:13px;min-width:220px;}
+.role-desc{font-size:13px;color:var(--text-muted);}
+table.sec-matrix{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--panel);border:1px solid var(--border-light);}
+table.sec-matrix th{background:#faf9f8;text-align:left;padding:8px 10px;border-bottom:1px solid var(--border-dark);white-space:nowrap;}
+table.sec-matrix td{padding:7px 10px;border-bottom:1px solid var(--border-light);text-align:center;}
+table.sec-matrix td:first-child{text-align:left;font-weight:600;}
+.sec-dot{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:9px;font-weight:700;color:#fff;}
+.sec-dot.None{background:#e1dfdd;color:#605e5c;}
+.sec-dot.User{background:#0078d4;}
+.sec-dot.BU{background:#8764b8;}
+.sec-dot.Org{background:#107c10;}
+.sec-legend{display:flex;gap:16px;margin-top:12px;font-size:12px;color:var(--text-muted);flex-wrap:wrap;}
+.sec-legend span{display:inline-flex;align-items:center;gap:6px;}
+
+/* ===== Business rule cards ===== */
+.rule-card{background:var(--panel);border:1px solid var(--border-light);border-left:4px solid var(--purple);border-radius:2px;padding:14px 16px;margin-bottom:12px;}
+.rule-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap;}
+.rule-id{font-weight:700;color:var(--purple);font-size:13px;}
+.rule-table{font-size:12px;color:var(--text-muted);}
+.rule-line{display:flex;gap:8px;font-size:13px;margin-bottom:4px;}
+.rule-tag{font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;flex:none;padding-top:1px;}
+.rule-tag.if{color:var(--blue-dark);}
+.rule-tag.then{color:var(--success);}
+.rule-mech{font-size:11.5px;color:var(--text-muted);margin-top:8px;padding-top:8px;border-top:1px dashed var(--border-light);}
+
+/* ===== Flow cards ===== */
+.flow-card{background:var(--panel);border:1px solid var(--border-light);border-radius:2px;padding:14px 18px;margin-bottom:14px;}
+.flow-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:4px;}
+.flow-name{font-weight:700;font-size:14px;color:var(--text);}
+.flow-id{font-size:12px;color:var(--purple);font-weight:700;}
+.flow-trigger{font-size:12px;color:var(--text-muted);margin-bottom:10px;}
+.flow-connectors{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;}
+.flow-connector-chip{font-size:11px;background:var(--gray-bg);color:var(--text-muted);padding:2px 8px;border-radius:10px;}
+.flow-steps{display:flex;flex-direction:column;}
+.flow-step{display:flex;gap:10px;align-items:flex-start;padding-bottom:10px;position:relative;}
+.flow-step:last-child{padding-bottom:0;}
+.flow-step-num{width:20px;height:20px;border-radius:50%;background:var(--maker-accent);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px;}
+.flow-step-line{position:absolute;left:9.5px;top:20px;bottom:-10px;width:1.5px;background:var(--border-dark);}
+.flow-step:last-child .flow-step-line{display:none;}
+.flow-step-text{font-size:13px;color:var(--text);}
+
+/* ===== Env vars table ===== */
+table.env-table{width:100%;border-collapse:collapse;font-size:13px;background:var(--panel);border:1px solid var(--border-light);}
+table.env-table th{background:#faf9f8;text-align:left;padding:8px 12px;border-bottom:1px solid var(--border-dark);}
+table.env-table td{padding:8px 12px;border-bottom:1px solid var(--border-light);}
+
+/* ===== Toast ===== */
+.toast-host{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:100;}
+.toast{background:#fff;border:1px solid var(--border-dark);border-left:4px solid var(--blue);border-radius:2px;padding:10px 14px;box-shadow:0 2px 8px rgba(0,0,0,.12);font-size:13px;display:flex;align-items:center;gap:8px;min-width:260px;opacity:1;transition:opacity .3s ease;}
+.toast.info{border-left-color:var(--blue);}
+.toast.success{border-left-color:var(--success);}
+.toast.fade{opacity:0;}
+
+@media (max-width: 980px){
+  .form-cols{flex-direction:column;}
+  .side-col{width:100%;}
+  .dash-grid, .dash-grid.wide{grid-template-columns:1fr;}
+}
+
+</style>
+</head>
+<body>
+<div id="appShell"></div>
+<div class="toast-host" id="toastHost"></div>
+<script>
+window.DATA = {"facs":[{"fac":"2141","title":"Vehicle Maintenance Shop","ufcUom":"SF","table3Status":"Published","table3Value":405.27,"table6Value":null},{"fac":"1361","title":"Airfield Pavement Lighting","ufcUom":"LF","table3Status":"TBP","table3Value":null,"table6Value":103.9},{"fac":"1541","title":"Shore Erosion Prevention Facility","ufcUom":"SF","table3Status":"Published","table3Value":12.4,"table6Value":null,"note":"Does not match CG use — see FAC 8813 substitute"},{"fac":"8813","title":"Rip Rap (substitute FAC)","ufcUom":"LF","table3Status":"Published","table3Value":81.09,"table6Value":81.09},{"fac":"1551","title":"Small Craft Berthing","ufcUom":"FB","table3Status":"Published","table3Value":3052,"table6Value":null,"note":"Requires FB→SY conversion for SAM"},{"fac":"7210","title":"Enlisted Unaccompanied Personnel Housing","ufcUom":"SF","table3Status":"Published","table3Value":233.5,"table6Value":null}],"catcodes":[{"catcode":"214-20","title":"Vehicle Maintenance Shop","productLine":"MSPL","assetLine":"BSAL","fac":"2141","mixedUse":false,"currentPUC":283.2,"uom":"SF","source":"Table 3 Direct","effectiveDate":"2024-10-01"},{"catcode":"136-30","title":"Airfield Pavement Lighting","productLine":"TOPL","assetLine":"AVAL","fac":"1361","mixedUse":false,"currentPUC":216.9,"uom":"LF","source":"Table 6 Derived","effectiveDate":"2023-11-15"},{"catcode":"154-30","title":"Shore Erosion Prevention Facility – Rip Rap","productLine":"TOPL","assetLine":"WFAL","fac":"8813","mixedUse":false,"currentPUC":244.3,"uom":"LF","source":"Table 6 Derived","effectiveDate":"2023-08-01"},{"catcode":"155-18","title":"Floating Dock","productLine":"TOPL","assetLine":"WFAL","fac":"1551","mixedUse":false,"currentPUC":780,"uom":"SY","source":"Table 6 Derived","effectiveDate":"2022-04-01"},{"catcode":"721-03","title":"Enlisted Watchstander Berthing","productLine":"MRPL","assetLine":"HAL","fac":"7210","mixedUse":false,"currentPUC":203,"uom":"SF","source":"CG Override","effectiveDate":"2021-06-01"},{"catcode":"610-10","title":"Small Craft Berthing Pier – Mixed Use","productLine":"TOPL","assetLine":"WFAL","fac":"1551","mixedUse":true,"currentPUC":690,"uom":"SY","source":"Table 3 Direct","effectiveDate":"2022-01-01"}],"acfCrosswalk":[{"site":"USCG Base Kodiak, AK","proxy":"JBER (Joint Base Elmendorf-Richardson), AK","acf":1.34,"sustainmentAcf":1.31,"conus":"OCONUS","fx":1},{"site":"USCG Sector Norfolk, VA","proxy":"Naval Station Norfolk, VA","acf":1.02,"sustainmentAcf":1.01,"conus":"CONUS","fx":null},{"site":"USCG Air Station Cape Cod, MA","proxy":"Otis ANGB / JBCC, MA","acf":1.11,"sustainmentAcf":1.09,"conus":"CONUS","fx":null},{"site":"USCG Sector San Diego, CA","proxy":"Naval Base San Diego, CA","acf":1.19,"sustainmentAcf":1.17,"conus":"CONUS","fx":null}],"escalationRates":[{"fy":"FY2023","rate":0.021,"cumulativeFactor":1},{"fy":"FY2024","rate":0.019,"cumulativeFactor":1.021},{"fy":"FY2025","rate":0.022,"cumulativeFactor":1.022},{"fy":"FY2026","rate":0.021,"cumulativeFactor":1.043462}],"rpuids":[{"rpuid":"00123456","suid":"KODK","facility":"Vehicle Maintenance Shop – Bldg 204","catcode":"214-20","productLine":"MSPL","q":8500,"uom":"SF","currentPRV":2407200,"manuallyRevised":false,"lastFullRecalc":"2022-09-14","lastInflationAdj":"2025-10-01"},{"rpuid":"00234567","suid":"CAPC","facility":"Airfield Lighting System – Runway 12","catcode":"136-30","productLine":"TOPL","q":4200,"uom":"LF","currentPRV":911180,"manuallyRevised":true,"lastFullRecalc":"2021-11-02","lastInflationAdj":"2025-10-01"},{"rpuid":"00345678","suid":"NORF","facility":"Rip Rap Shoreline Protection – North Jetty","catcode":"154-30","productLine":"TOPL","q":3100,"uom":"LF","currentPRV":757330,"manuallyRevised":true,"lastFullRecalc":"2020-05-20","lastInflationAdj":"2025-10-01"},{"rpuid":"00456789","suid":"SAND","facility":"Floating Dock – Pier 3","catcode":"155-18","productLine":"TOPL","q":610,"uom":"SY","currentPRV":475800,"manuallyRevised":true,"lastFullRecalc":"2019-02-11","lastInflationAdj":"2025-10-01"},{"rpuid":"00567890","suid":"KODK","facility":"Enlisted Berthing – Barracks 7","catcode":"721-03","productLine":"MRPL","q":11200,"uom":"SF","currentPRV":2273600,"manuallyRevised":false,"lastFullRecalc":"2023-01-05","lastInflationAdj":"2025-10-01"}],"pucRequests":[{"id":"PUC-00001","catcode":"136-30","requestType":"Manual","source":"Table 3 Direct","sourceBlocked":true,"blockReason":"FAC 1361 Table 3 Status = TBP — sourcing path blocked by BR-PUC-01","currentPUC":216.9,"proposedPUC":null,"uom":"LF","variance":null,"productLine":"TOPL / AVAL","requestor":"J. Alvarez (ALM)","status":"Draft","queue":"Q1","enteredQueueOn":1785951646356,"submissionDate":null,"lastModified":1786038046356,"assignedReviewer":"J. Alvarez (ALM)","justification":"","queueHistory":[{"queue":"Q1: PLM Submission","enteredOn":1785951646356,"exitedOn":null,"actionedBy":"J. Alvarez","action":"Created","comments":"Attempted Table 3 Direct sourcing — blocked, FAC 1361 is TBP for FY2026."}],"reviews":{}},{"id":"PUC-00002","catcode":"214-20","requestType":"Annual-Refresh","systemGenerated":true,"source":"Table 3 Direct","currentPUC":198,"proposedPUC":283.2,"uom":"SF","variance":43.1,"uomMatch":true,"productLine":"MSPL / BSAL","requestor":"System (Annual UFC Refresh)","status":"In Review (ESD)","queue":"Q2","enteredQueueOn":1785778846356,"submissionDate":1785606046356,"lastModified":1786038046356,"assignedReviewer":"M. Chen (SILC-ESD)","justification":"UFC 3-701-01 FY2026 Table 3 value for FAC 2141 differs from current SAM PUC by 43.1%.","queueHistory":[{"queue":"Q1: PLM Submission","enteredOn":1785606046356,"exitedOn":1785778846356,"actionedBy":"System","action":"Submitted","comments":"Auto-created by annual UFC ingestion; UOM match confirmed (SF = SF)."},{"queue":"Q2: SILC-ESD Review","enteredOn":1785778846356,"exitedOn":null,"actionedBy":"M. Chen","action":"In Review","comments":"Verifying CATCODE–FAC alignment."}],"reviews":{}},{"id":"PUC-00003","catcode":"154-30","requestType":"Manual","source":"Table 6 Derived","currentPUC":118.6,"proposedPUC":244.3,"uom":"LF","variance":-66.8,"uomMatch":true,"productLine":"TOPL / WFAL","requestor":"R. Okafor (ALM)","status":"In Review (CG-SHORE-E)","queue":"Q3","enteredQueueOn":1785865246356,"submissionDate":1785346846356,"lastModified":1785865246356,"assignedReviewer":"CAPT J. Berry (CG-SHORE-E)","justification":"SAM CATCODE 154-30 does not align to UFC FAC 1541 as directly mapped. Reviewed Table 6 — correct FAC is 8813 (Rip Rap substitute) at $81.09/LF before ACF. CATCODE PUC of $244.30/LF reflects the CG-specific override build-up.","queueHistory":[{"queue":"Q1: PLM Submission","enteredOn":1785346846357,"exitedOn":1785606046357,"actionedBy":"R. Okafor","action":"Submitted","comments":"Table 6 build-up attached; FAC reconciliation note included."},{"queue":"Q2: SILC-ESD Review","enteredOn":1785606046357,"exitedOn":1785865246357,"actionedBy":"M. Chen","action":"Recommended","comments":"Confirmed FAC 8813 substitute is the correct mapping per PRV PGTO Appendix F methodology."},{"queue":"Q3: CG-SHORE-E Review","enteredOn":1785865246357,"exitedOn":null,"actionedBy":"CAPT J. Berry","action":"In Review","comments":""}],"reviews":{"esd":{"reviewer":"M. Chen","date":1785865246357,"recommendation":"Recommend","comments":"FAC mapping corrected and defensible; recommend approval."}}},{"id":"PUC-00004","catcode":"155-18","requestType":"Manual","source":"Table 6 Derived","currentPUC":610,"proposedPUC":780,"uom":"SY","variance":27.9,"uomMatch":true,"productLine":"TOPL / WFAL","requestor":"R. Okafor (ALM)","status":"Approved","queue":"Q4","enteredQueueOn":1785951646357,"submissionDate":1784828446357,"lastModified":1785951646357,"assignedReviewer":"A. Swain (SILC-BISB)","justification":"UOM conversion from UFC Table 6 (FB) to SAM (SY): $3,052/FB × (1FB/30SF) × (1SF/.111SY) = $915/SY before ACF; CG-specific build-up nets $780/SY.","samTicketId":"","samUpdateConfirmed":false,"queueHistory":[{"queue":"Q1: PLM Submission","enteredOn":1784828446357,"exitedOn":1785174046357,"actionedBy":"R. Okafor","action":"Submitted","comments":"UOM conversion math attached."},{"queue":"Q2: SILC-ESD Review","enteredOn":1785174046357,"exitedOn":1785606046357,"actionedBy":"M. Chen","action":"Recommended","comments":"Conversion verified."},{"queue":"Q3: CG-SHORE-E Review","enteredOn":1785606046357,"exitedOn":1785951646357,"actionedBy":"CAPT J. Berry","action":"Approved","comments":"Approved effective next FY."},{"queue":"Q4: SILC-BISB Review","enteredOn":1785951646357,"exitedOn":null,"actionedBy":"A. Swain","action":"Pending SAM Update","comments":""}],"reviews":{"esd":{"reviewer":"M. Chen","date":1785606046357,"recommendation":"Recommend","comments":"UOM conversion verified against Table 6."},"shoreE":{"approver":"CAPT J. Berry","date":1785951646357,"decision":"Approved","comments":"Approved effective FY2027.","effectiveDate":"2026-10-01"}}},{"id":"PUC-00005","catcode":"721-03","requestType":"Manual","source":"CG Override","currentPUC":176.5,"proposedPUC":203,"uom":"SF","variance":15,"uomMatch":true,"productLine":"MRPL / HAL","requestor":"T. Nassar (PLM)","status":"Rejected","queue":"Q5","enteredQueueOn":1783532446357,"submissionDate":1782236446357,"lastModified":1783532446357,"assignedReviewer":"—","justification":"PL does not believe the UFC-consistent value reflects CG use of enlisted berthing; requested override without sufficient historical cost data to substantiate.","queueHistory":[{"queue":"Q1: PLM Submission","enteredOn":1782236446357,"exitedOn":1782841246357,"actionedBy":"T. Nassar","action":"Submitted","comments":""},{"queue":"Q2: SILC-ESD Review","enteredOn":1782841246357,"exitedOn":1783273246357,"actionedBy":"M. Chen","action":"Recommended","comments":"FAC mapping is consistent with CG use; forwarding PL's override request for policy decision."},{"queue":"Q3: CG-SHORE-E Review","enteredOn":1783273246357,"exitedOn":1783532446357,"actionedBy":"CAPT J. Berry","action":"Rejected","comments":"Override request lacks supporting historical cost analysis or prior PRV recalculations required to substantiate a CG-specific deviation from the UFC value."},{"queue":"Q5: Completed Packages","enteredOn":1783532446357,"exitedOn":null,"actionedBy":"System","action":"Closed — Rejected","comments":"No SAM update. Requestor may resubmit with supporting data."}],"reviews":{"esd":{"reviewer":"M. Chen","date":1783273246357,"recommendation":"Recommend (with reservation)","comments":""},"shoreE":{"approver":"CAPT J. Berry","date":1783532446357,"decision":"Rejected","comments":"Insufficient substantiation for override."}}},{"id":"PUC-00006","catcode":"214-20","requestType":"Annual-Refresh","systemGenerated":true,"source":"Table 3 Direct","currentPUC":198,"proposedPUC":283.2,"uom":"SF","variance":43.1,"uomMatch":true,"productLine":"MSPL / BSAL","requestor":"System (Annual UFC Refresh)","status":"Completed","queue":"Q5","enteredQueueOn":1780940446357,"submissionDate":1779644446357,"lastModified":1781113246357,"assignedReviewer":"—","justification":"Prior FY annual refresh cycle — approved and SAM-updated.","samTicketId":"SAM-TCK-88213","samUpdateConfirmed":true,"samUpdateConfirmedOn":1781113246357,"rpuidsAffected":14,"rpuidsFlaggedManual":2,"cascade":[{"rpuid":"00123456","manuallyRevisedAtCascade":false,"action":"Auto-Recalculated","resolutionStatus":"Resolved"},{"rpuid":"00654321","manuallyRevisedAtCascade":false,"action":"Auto-Recalculated","resolutionStatus":"Resolved"},{"rpuid":"00234599","manuallyRevisedAtCascade":true,"action":"Flagged for Review","resolutionStatus":"Open"},{"rpuid":"00234598","manuallyRevisedAtCascade":true,"action":"Flagged for Review","resolutionStatus":"Open"}],"queueHistory":[{"queue":"Q1: PLM Submission","enteredOn":1779644446357,"exitedOn":1780076446357,"actionedBy":"System","action":"Submitted","comments":""},{"queue":"Q2: SILC-ESD Review","enteredOn":1780076446357,"exitedOn":1780508446357,"actionedBy":"M. Chen","action":"Recommended","comments":""},{"queue":"Q3: CG-SHORE-E Review","enteredOn":1780508446357,"exitedOn":1780940446357,"actionedBy":"CAPT J. Berry","action":"Approved","comments":""},{"queue":"Q4: SILC-BISB Review","enteredOn":1780940446357,"exitedOn":1781113246357,"actionedBy":"A. Swain","action":"SAM Confirmed","comments":"Cascade worklist generated — 14 RPUIDs evaluated, 2 flagged manually revised."},{"queue":"Q5: Completed Packages","enteredOn":1781113246357,"exitedOn":null,"actionedBy":"System","action":"Closed — Completed","comments":""}],"reviews":{"esd":{"reviewer":"M. Chen","date":1780508446357,"recommendation":"Recommend","comments":""},"shoreE":{"approver":"CAPT J. Berry","date":1780940446357,"decision":"Approved","comments":"","effectiveDate":"2026-01-15"}}}],"prvRequests":[{"id":"PRV-00001","rpuid":"00567890","triggerSource":"Manual","method":"Internal (Class 3)","currentPRV":2273600,"proposedPRV":null,"productLine":"MRPL / HAL","requestor":"SGT M. Ibarra (FAM)","status":"Draft","queue":"Q1","enteredQueueOn":1786038046357,"submissionDate":null,"lastModified":1786038046357,"assignedReviewer":"SGT M. Ibarra (FAM)","justification":"Requesting Class 3 re-estimate — recent barracks renovation not reflected in current PRV.","queueHistory":[{"queue":"Q1: PRV Submission","enteredOn":1786038046357,"exitedOn":null,"actionedBy":"SGT M. Ibarra","action":"Created","comments":"Estimate in progress."}],"reviews":{}},{"id":"PRV-00002","rpuid":"00123456","triggerSource":"Drift-Sync","systemGenerated":true,"method":"—","currentPRV":2407200,"proposedPRV":3445920,"productLine":"MSPL / BSAL","requestor":"System (Drift-Sync)","status":"In Review (PLM)","queue":"Q2","enteredQueueOn":1785865246357,"submissionDate":1785692446357,"lastModified":1785865246357,"assignedReviewer":"T. Nassar (PLM)","justification":"Calculated PRV differs from current SAM value by 43.1% following the CATCODE 214-20 PUC update (PUC-00002/PUC-00006 cascade). Manually Revised = No, so this is expected drift, not an anomaly.","queueHistory":[{"queue":"Q1: PRV Submission","enteredOn":1785692446357,"exitedOn":1785865246357,"actionedBy":"System","action":"Submitted","comments":"Drift-sync threshold exceeded (43.1% > 15% materiality)."},{"queue":"Q2: PLM Review","enteredOn":1785865246357,"exitedOn":null,"actionedBy":"T. Nassar","action":"In Review","comments":""}],"reviews":{}},{"id":"PRV-00003","rpuid":"00345678","triggerSource":"CATCODE-Cascade","systemGenerated":true,"method":"External (A/E)","currentPRV":757330,"proposedPRV":1562910,"productLine":"TOPL / WFAL","requestor":"System (CATCODE Cascade — from PUC-00003)","status":"In Review (ESD)","queue":"Q3","enteredQueueOn":1785778846357,"submissionDate":1785260446357,"lastModified":1785778846357,"assignedReviewer":"M. Chen (SILC-ESD)","aeFirm":"Coastal Structures A&E, PLLC","sowRef":"SOW-2026-0341","peSignature":"R. Delgado, PE #48221","justification":"RPUID is Manually Revised = Yes; flagged by the CATCODE 154-30 cascade (PUC-00003) for owning-team review rather than auto-recalculation.","queueHistory":[{"queue":"Q1: PRV Submission","enteredOn":1785260446357,"exitedOn":1785519646357,"actionedBy":"System","action":"Submitted","comments":"Cascade worklist item — owning PLM notified."},{"queue":"Q2: PLM Review","enteredOn":1785519646357,"exitedOn":1785778846357,"actionedBy":"R. Okafor","action":"Recommended","comments":"A/E estimate commissioned; consistent with cascade PUC."},{"queue":"Q3: SILC-ESD Review","enteredOn":1785778846357,"exitedOn":null,"actionedBy":"M. Chen","action":"In Review","comments":"Confirming RS Means / UNIFORMAT II compliance and PE signature."}],"reviews":{"plm":{"reviewer":"R. Okafor","date":1785778846357,"recommendation":"Recommend","comments":""}}},{"id":"PRV-00004","rpuid":"00234567","triggerSource":"4.5-Year-Aging","systemGenerated":true,"method":"Internal (Class 3)","currentPRV":911180,"proposedPRV":1048760,"productLine":"TOPL / AVAL","requestor":"System (4.5-Year Aging Check)","status":"In Review (CG-SHORE-E)","queue":"Q4","enteredQueueOn":1785951646357,"submissionDate":1784396446357,"lastModified":1785951646357,"assignedReviewer":"CAPT J. Berry (CG-SHORE-E)","justification":"Manually Revised = Yes; Last Full Recalculation Date (2021-11-02) is beyond the 4.5-year threshold. Class 3 re-estimate attached.","queueHistory":[{"queue":"Q1: PRV Submission","enteredOn":1784396446357,"exitedOn":1784828446357,"actionedBy":"System","action":"Submitted","comments":"Proactive warning was sent 45 days before the 4.5-year mark."},{"queue":"Q2: PLM Review","enteredOn":1784828446357,"exitedOn":1785346846357,"actionedBy":"R. Okafor","action":"Recommended","comments":""},{"queue":"Q3: SILC-ESD Review","enteredOn":1785346846357,"exitedOn":1785951646357,"actionedBy":"M. Chen","action":"Recommended","comments":"Class 3 template compliant."},{"queue":"Q4: CG-SHORE-E Review","enteredOn":1785951646357,"exitedOn":null,"actionedBy":"CAPT J. Berry","action":"In Review","comments":""}],"reviews":{"plm":{"reviewer":"R. Okafor","date":1785346846357,"recommendation":"Recommend","comments":""},"esd":{"reviewer":"M. Chen","date":1785951646357,"recommendation":"Recommend","comments":""}}},{"id":"PRV-00005","rpuid":"00456789","triggerSource":"5-Year-Reversion","systemGenerated":true,"method":"— (formula restoration)","currentPRV":475800,"proposedPRV":396500,"productLine":"TOPL / WFAL","requestor":"System (5-Year Hard Reversion)","status":"Completed","queue":"Q5","enteredQueueOn":1786038046357,"submissionDate":1786038046357,"lastModified":1786038046357,"assignedReviewer":"—","bypassedQueueChain":true,"justification":"Last Full Recalculation Date (2019-02-11) passed the 5-year mark with no completed recalculation. Manually Revised flag cleared automatically; PRV reverted to the standard formula value. No approval required — this restores the default rather than asserting a new estimate.","samTicketId":"","samUpdateConfirmed":false,"queueHistory":[{"queue":"Q5: Completed Packages","enteredOn":1786038046357,"exitedOn":null,"actionedBy":"System","action":"Auto-Reverted","comments":"Bypassed the queue chain per design — direct system action. SILC-BISB notified to complete the manual SAM entry."}],"reviews":{}},{"id":"PRV-00006","rpuid":"00123456","triggerSource":"Manual","method":"External (A/E)","currentPRV":2407200,"proposedPRV":2650000,"productLine":"MSPL / BSAL","requestor":"Regional Execution Office — CEU Oakland","status":"Rejected","queue":"Q5","enteredQueueOn":1783964446357,"submissionDate":1782668446357,"lastModified":1783964446357,"assignedReviewer":"—","aeFirm":"Harborview Engineering Group","sowRef":"SOW-2025-1187","justification":"A/E estimate submitted without PE signature on the final report.","queueHistory":[{"queue":"Q1: PRV Submission","enteredOn":1782668446357,"exitedOn":1783100446357,"actionedBy":"CEU Oakland","action":"Submitted","comments":""},{"queue":"Q2: PLM Review","enteredOn":1783100446357,"exitedOn":1783532446357,"actionedBy":"T. Nassar","action":"Recommended","comments":""},{"queue":"Q3: SILC-ESD Review","enteredOn":1783532446357,"exitedOn":1783964446357,"actionedBy":"M. Chen","action":"Returned for Correction","comments":"External estimate missing required PE signature — BR-PRV-04."},{"queue":"Q5: Completed Packages","enteredOn":1783964446357,"exitedOn":null,"actionedBy":"System","action":"Closed — Rejected","comments":"Requestor withdrew rather than resubmit within the fiscal year."}],"reviews":{"plm":{"reviewer":"T. Nassar","date":1783532446357,"recommendation":"Recommend","comments":""},"esd":{"reviewer":"M. Chen","date":1783964446357,"recommendation":"Do Not Recommend","comments":"Missing PE signature; methodology otherwise sound."}}}],"pucQueues":[{"key":"Q1","label":"Queue 1: PLM Submission"},{"key":"Q2","label":"Queue 2: SILC-ESD Review"},{"key":"Q3","label":"Queue 3: CG-SHORE-E Review"},{"key":"Q4","label":"Queue 4: SILC-BISB Review"},{"key":"Q5","label":"Queue 5: Completed Packages"}],"prvQueues":[{"key":"Q1","label":"Queue 1: PRV Submission"},{"key":"Q2","label":"Queue 2: PLM Review"},{"key":"Q3","label":"Queue 3: SILC-ESD Review"},{"key":"Q4","label":"Queue 4: CG-SHORE-E Review"},{"key":"Q5","label":"Queue 5: Completed Packages"}],"tableSchema":{"reference":[{"name":"Product Line","cols":["Product Line Name (Text, PK)","Code (Text)","Description (Text)"]},{"name":"Asset Line","cols":["Asset Line Name (Text)","Code (Text)","Parent Product Line (Lookup → Product Line)"]},{"name":"CATCODE","cols":["CATCODE (Text, PK)","CATCODE Title (Text)","FAC (Lookup → FAC)","Product Line (Lookup)","Asset Line (Lookup)","Mixed-Use (Yes/No)","Active (Yes/No)","Current PUC (Decimal)","Current PUC UOM (Text)","Current PUC Source (Choice)","Current PUC Effective Date (Date)"]},{"name":"FAC","cols":["FAC Code (Text, PK)","FAC Title (Text)","UFC UOM (Text)","Table 3 PUC Value (Decimal)","Table 3 Status (Choice: Published/TBP)","Table 6 Derived Value (Decimal)","Source FY (Text)"]},{"name":"CG-to-DoD ACF Crosswalk","cols":["CG Site (Text, PK)","Proxy DoD Installation (Text)","ACF (Decimal)","Sustainment ACF (Decimal)","CONUS/OCONUS (Choice)","Currency/Exchange Rate (Decimal)","Owner (Lookup → Team)"]},{"name":"UFC Escalation Rates","cols":["FY (Text, PK)","Annual Escalation Rate (Decimal)","Cumulative Escalation Factor (Decimal)","End of FY Date (Date)"]},{"name":"Real Property Asset (RPUID)","cols":["RPUID (Text, PK)","Site/SUID (Text)","Facility Name (Text)","CATCODE (Lookup)","Q – Facility Quantity (Decimal)","UOM (Text)","Current PRV (Decimal)","Manually Revised (Yes/No)","Last Full Recalculation Date (Date)","Last Inflation Adjustment Date (Date)","Next Review Due Date (Calculated)"]},{"name":"DLM Project / PDS Package (stub)","cols":["Project/PDS Number (Text, PK)","RPUID (Lookup)","Phase Number (Whole Number)","PDS Status (Choice)"]}],"transactional":[{"name":"PUC Change Request","cols":["Package ID (Autonumber PUC-00000)","CATCODE (Lookup, required)","FAC (Lookup, required)","UFC UOM / SAM UOM (Text)","Current PUC (Decimal, system)","Proposed PUC (Decimal)","PUC Source (Choice)","Variance % (Calculated)","Threshold Exceeded (Yes/No, system)","UOM Match (Yes/No, calculated)","Effective FY/Date","Request Type (Choice, system)","System Generated (Yes/No)","Requestor (Lookup)","Product Line (Lookup, rollup)","Justification (Text)","Status (Choice)","Current Queue (Choice)","ESD Reviewer/Date/Recommendation/Comments","CG-SHORE-E Approver/Date/Decision/Comments","SAM Ticket ID (Text)","SAM Update Confirmed (Yes/No)","RPUIDs Affected Count (Whole Number)","Days in Queue (Calculated)"]},{"name":"PUC Queue History","cols":["Related PUC Request (Lookup)","Queue (Choice)","Entered On (DateTime)","Exited On (DateTime)","Actioned By (Lookup)","Action Taken (Choice)","Comments (Text)"]},{"name":"PUC Cascade Worklist Item","cols":["RPUID (Lookup)","Source PUC Request (Lookup)","CATCODE (Lookup, rollup)","Manually Revised at Cascade (Yes/No)","Action (Choice)","Resolution Status (Choice)","Resulting PRV Request (Lookup)"]},{"name":"PRV Change Request","cols":["Package ID (Autonumber PRV-00000)","RPUID (Lookup, required)","Current PRV (Decimal, system)","Proposed/Calculated PRV (Decimal)","Q (Decimal, rollup)","PUC Reference (Lookup → CATCODE)","ACF (Lookup → ACF Crosswalk)","HF / PD / SIOH / CF (Decimal)","Trigger Source (Choice, system)","Method (Choice)","Manually Revised (Yes/No, snapshot)","Last Full Recalculation Date (system)","Next Review Due Date (Calculated)","Estimate Class (Choice)","A/E Firm / SOW Reference / PE Signature Reference","Linked DLM Project/PDS Number (Lookup)","Status (Choice)","Current Queue (Choice)","PLM/ESD/CG-SHORE-E Reviewer fields","SAM Ticket ID (Text)","SAM Update Confirmed (Yes/No)","Days in Queue (Calculated)"]},{"name":"PRV Queue History","cols":["Related PRV Request (Lookup)","Queue (Choice)","Entered On/Exited On (DateTime)","Actioned By (Lookup)","Action Taken (Choice)","Comments (Text)"]},{"name":"PRV Snapshot History","cols":["RPUID (Lookup)","PRV Value (Decimal)","Effective Date (Date)","Source PRV Request (Lookup)","Snapshot Reason (Choice)","Formula Inputs Snapshot (Decimal fields: Q/PUC/ACF/HF/PD/SIOH/CF)"]}]},"relationships":[["CATCODE","N:1","FAC","Every CATCODE maps to one FAC for UFC sourcing."],["CATCODE","1:N","Real Property Asset (RPUID)","A CATCODE covers many assets."],["CATCODE","1:N","PUC Change Request","Every PUC request is scoped to one CATCODE."],["PUC Change Request","1:N","PUC Queue History","Full timestamped queue-assignment audit trail."],["PUC Change Request","1:N","PUC Cascade Worklist Item","One approved PUC request can impact many RPUIDs."],["PUC Cascade Worklist Item","N:1","Real Property Asset (RPUID)","Each worklist row targets one asset."],["PUC Cascade Worklist Item","1:1 (optional)","PRV Change Request","A “Flagged for Review” item can spawn a PRV request — the cross-app handoff (Requirement C.4)."],["Real Property Asset (RPUID)","1:N","PRV Change Request","An asset can have many PRV requests over its life."],["PRV Change Request","1:N","PRV Queue History","Same audit pattern as PUC."],["Real Property Asset (RPUID)","1:N","PRV Snapshot History","Point-in-time PRV values (award-date, phase-1-carry-forward, etc.)."],["CG-to-DoD ACF Crosswalk","1:N","PRV Change Request","ACF formula input sourced from the crosswalk."]],"secTables":["CATCODE / FAC / Ref. Data","PUC Change Request","PUC Queue History","PUC Cascade Worklist Item","PRV Change Request","PRV Queue History","PRV Snapshot History","Real Property Asset (RPUID)"],"securityRoles":[{"name":"PLM / ALM","desc":"Product Line Manager / Asset Line Manager — submits requests, reviews cascade impact for their Product Line.","matrix":{"CATCODE / FAC / Ref. Data":{"Create":"None","Read":"BU","Write":"None","Append":"None","Assign":"None"},"PUC Change Request":{"Create":"User","Read":"BU","Write":"User","Append":"User","Assign":"None"},"PUC Queue History":{"Create":"None","Read":"BU","Write":"None","Append":"None","Assign":"None"},"PUC Cascade Worklist Item":{"Create":"None","Read":"BU","Write":"User","Append":"None","Assign":"None"},"PRV Change Request":{"Create":"User","Read":"BU","Write":"User","Append":"User","Assign":"None"},"PRV Queue History":{"Create":"None","Read":"BU","Write":"None","Append":"None","Assign":"None"},"PRV Snapshot History":{"Create":"None","Read":"BU","Write":"None","Append":"None","Assign":"None"},"Real Property Asset (RPUID)":{"Create":"None","Read":"BU","Write":"None","Append":"None","Assign":"None"}}},{"name":"SILC-ESD","desc":"Technical reviewer — CATCODE/FAC alignment, UOM validation, estimate methodology. Cross-Product-Line visibility.","matrix":{"CATCODE / FAC / Ref. Data":{"Create":"Org","Read":"Org","Write":"Org","Append":"Org","Assign":"None"},"PUC Change Request":{"Create":"None","Read":"Org","Write":"User","Append":"User","Assign":"None"},"PUC Queue History":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"},"PUC Cascade Worklist Item":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"},"PRV Change Request":{"Create":"None","Read":"Org","Write":"User","Append":"User","Assign":"None"},"PRV Queue History":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"},"PRV Snapshot History":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"},"Real Property Asset (RPUID)":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"}}},{"name":"CG-SHORE-E / CG-43","desc":"Final policy approver — all Product Lines. Field security restricts write to decision fields only.","matrix":{"CATCODE / FAC / Ref. Data":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"},"PUC Change Request":{"Create":"None","Read":"Org","Write":"User","Append":"User","Assign":"None"},"PUC Queue History":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"},"PUC Cascade Worklist Item":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"},"PRV Change Request":{"Create":"None","Read":"Org","Write":"User","Append":"User","Assign":"None"},"PRV Queue History":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"},"PRV Snapshot History":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"},"Real Property Asset (RPUID)":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"}}},{"name":"SILC-BISB","desc":"Executes SAM confirmation; owns reference-data ingestion (CATCODE/FAC/ACF/Escalation tables).","matrix":{"CATCODE / FAC / Ref. Data":{"Create":"Org","Read":"Org","Write":"Org","Append":"Org","Assign":"None"},"PUC Change Request":{"Create":"None","Read":"Org","Write":"User","Append":"User","Assign":"Org"},"PUC Queue History":{"Create":"Org","Read":"Org","Write":"None","Append":"Org","Assign":"None"},"PUC Cascade Worklist Item":{"Create":"Org","Read":"Org","Write":"Org","Append":"Org","Assign":"None"},"PRV Change Request":{"Create":"None","Read":"Org","Write":"User","Append":"User","Assign":"Org"},"PRV Queue History":{"Create":"Org","Read":"Org","Write":"None","Append":"Org","Assign":"None"},"PRV Snapshot History":{"Create":"Org","Read":"Org","Write":"None","Append":"Org","Assign":"None"},"Real Property Asset (RPUID)":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"}}},{"name":"Reporting / Leadership","desc":"Read-only across both applications; Export to Excel privilege.","matrix":{"CATCODE / FAC / Ref. Data":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"},"PUC Change Request":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"},"PUC Queue History":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"},"PUC Cascade Worklist Item":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"},"PRV Change Request":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"},"PRV Queue History":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"},"PRV Snapshot History":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"},"Real Property Asset (RPUID)":{"Create":"None","Read":"Org","Write":"None","Append":"None","Assign":"None"}}}],"businessRules":[{"id":"BR-PUC-01","table":"PUC Change Request","scope":"All Forms","condition":"PUC Source = “Table 3 Direct” AND related FAC.Table 3 Status = “TBP”","action":"Show error “Table 3 value not yet published — select Table 6 Derived or CG Override”; lock Proposed PUC.","mechanism":"Business Rule"},{"id":"BR-PUC-02","table":"PUC Change Request","scope":"All Forms","condition":"Threshold Exceeded = Yes","action":"Set Justification to Business Required.","mechanism":"Business Rule (flag computed by Power Automate)"},{"id":"BR-PUC-03","table":"PUC Change Request","scope":"All Forms","condition":"Current Queue ≠ “Queue 1: PLM Submission”","action":"Lock CATCODE, FAC, and Proposed PUC to read-only.","mechanism":"Business Rule"},{"id":"BR-PUC-04","table":"PUC Change Request","scope":"Server-side","condition":"PUC Source = “Table 6 Derived” or “CG Override” AND no attachment present","action":"Block advancement out of Queue 1.","mechanism":"Power Automate (Business Rules cannot count attachments)"},{"id":"BR-PUC-05","table":"PUC Change Request","scope":"Server-side","condition":"An open (non-terminal) request already exists for the same CATCODE","action":"Block submission; surface the existing request ID.","mechanism":"Classic synchronous Workflow (native, still supported in GCC High)"},{"id":"BR-PRV-01","table":"PRV Change Request","scope":"All Forms","condition":"Manually Revised (snapshot) = Yes AND Trigger Source = “Drift-Sync”","action":"Show data-integrity error — this combination should never occur.","mechanism":"Business Rule"},{"id":"BR-PRV-02","table":"PRV Change Request","scope":"All Forms","condition":"Trigger Source = “Manual” or “4.5-Year-Aging”","action":"Set Method to Business Required; hide/not-required otherwise.","mechanism":"Business Rule"},{"id":"BR-PRV-03","table":"PRV Change Request","scope":"Client-side only","condition":"Effective Date < Today OR < Approval Date","action":"Show error, block save from the form.","mechanism":"Business Rule (does not intercept Web API/bulk writes — flagged limitation)"},{"id":"BR-PRV-04","table":"PRV Change Request","scope":"All Forms","condition":"Method = “External (A/E)”","action":"Require A/E Firm, SOW Reference, PE Signature Reference before leaving Queue 3.","mechanism":"Business Rule"},{"id":"BR-CATCODE-01","table":"CATCODE","scope":"All Forms","condition":"Mixed-Use = Yes","action":"Show info banner: excluded from CATCODE-wide bulk cascade.","mechanism":"Business Rule"}],"flows":[{"id":"PUC-01","name":"Annual UFC Workbook Ingestion","trigger":"Scheduled / manual (SILC-BISB)","connectors":["Dataverse","Excel Online (Business)","SharePoint"],"steps":["Validate workbook structure (sheet names/columns)","For each FAC row: compare sourced value to CATCODE Current PUC","If different and Table 3 Status ≠ TBP: create Draft PUC Change Request (Annual-Refresh)","Notify PLM/ALM of new draft requests"]},{"id":"PUC-02","name":"PUC Variance & UOM Validation","trigger":"Automated — Dataverse (on create/update)","connectors":["Dataverse"],"steps":["Compute Variance % = (Proposed − Current) / Current","Compare UFC UOM to SAM UOM → set UOM Match","Compare Variance % to Environment Variable threshold → set Threshold Exceeded"]},{"id":"PUC-03 / PRV-05","name":"Queue Routing & Notification","trigger":"Automated — Dataverse (on Status/Decision change)","connectors":["Dataverse","Office 365 Outlook"],"steps":["Close active Queue History row (set Exited On)","Create new Queue History row; update Current Queue","Reassign record Owner to next queue's Team","Send notification with deep link to new owning Team"]},{"id":"PUC-04 / PRV-06","name":"CATCODE-Wide Cascade (combined)","trigger":"Automated — PUC request reaches Completed + SAM Confirmed","connectors":["Dataverse","Office 365 Outlook"],"steps":["Query all active RPUIDs mapped to the approved CATCODE (skip Mixed-Use)","Manually Revised = No → auto-recalculate PRV, log system-generated PRV record","Manually Revised = Yes → create Cascade Worklist Item, notify owning Product Line Team","Log empty worklist if zero mapped RPUIDs (not an error)"]},{"id":"PRV-01","name":"Drift-Sync Detection","trigger":"Scheduled (weekly)","connectors":["Dataverse"],"steps":["For RPUIDs with Manually Revised = No: recalculate PRV, compare to Current PRV","Below materiality threshold → no action","Above materiality, below auto-confirm threshold → create request, full review chain","Above auto-confirm threshold → create request, route directly to Queue 4"]},{"id":"PRV-02","name":"4.5-Year Aging Check","trigger":"Scheduled (daily/weekly)","connectors":["Dataverse","Office 365 Outlook"],"steps":["For RPUIDs with Manually Revised = Yes: check Last Full Recalculation Date","≥ 4.5 years and no open request → create PRV Change Request (4.5-Year-Aging)","Send proactive warning at configurable lead time before threshold"]},{"id":"PRV-03","name":"5-Year Hard Reversion","trigger":"Scheduled (daily/weekly)","connectors":["Dataverse","Office 365 Outlook"],"steps":["For RPUIDs ≥ 5 years since Last Full Recalculation Date with no completed recalc","Clear Manually Revised; recalculate PRV via standard formula","Log PRV Snapshot History (5-Year-Reversion); bypass queue chain","Notify PLM/FAM and SILC-BISB for manual SAM confirmation"]},{"id":"PRV-04","name":"Annual Inflation Escalation","trigger":"Scheduled (annual, date from Environment Variable)","connectors":["Dataverse"],"steps":["For RPUIDs with Manually Revised = Yes: apply FY cumulative escalation factor","Update Last Inflation Adjustment Date ONLY — never Last Full Recalculation Date"]},{"id":"Shared-01","name":"SLA Escalation Reminder","trigger":"Scheduled (daily)","connectors":["Dataverse","Office 365 Outlook"],"steps":["Scan open requests where Days in Queue > per-queue SLA Environment Variable","Notify current owning Team; escalate if overage exceeds configured margin"]}],"envVars":[{"name":"PUC Variance Threshold %","value":"15%"},{"name":"PRV Drift-Sync Materiality Threshold %","value":"15%"},{"name":"PRV Drift-Sync Auto-Confirm Threshold %","value":"(unset — pending workshop)"},{"name":"PRV 4.5-Year Aging Interval (days)","value":"1,642"},{"name":"PRV 5-Year Reversion Interval (days)","value":"1,826"},{"name":"Annual UFC Ingestion Trigger Date","value":"05-Jan"},{"name":"Per-Queue SLA (days) × 10","value":"(unset — pending workshop)"}]};
+</script>
+<script>
+(function () {
+"use strict";
+
+/* ===================== Icons ===================== */
+var ICONS = {
+  grid: '<svg class="ic" viewBox="0 0 20 20"><rect x="2.5" y="2.5" width="6" height="6" rx="1"/><rect x="11.5" y="2.5" width="6" height="6" rx="1"/><rect x="2.5" y="11.5" width="6" height="6" rx="1"/><rect x="11.5" y="11.5" width="6" height="6" rx="1"/></svg>',
+  queue: '<svg class="ic" viewBox="0 0 20 20"><path d="M3 6h14M3 10h14M3 14h9"/><circle cx="16.5" cy="14" r="1.4" fill="currentColor" stroke="none"/></svg>',
+  puc: '<svg class="ic" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M7 10h6M10 7v6"/></svg>',
+  prv: '<svg class="ic" viewBox="0 0 20 20"><path d="M4 3h9l3 3v11H4Z"/><path d="M12 3v3h3"/><path d="M7 10h6M7 13h6"/></svg>',
+  refdata: '<svg class="ic" viewBox="0 0 20 20"><path d="M3 5c0-1.4 3.1-2.5 7-2.5s7 1.1 7 2.5-3.1 2.5-7 2.5-7-1.1-7-2.5Z"/><path d="M3 5v10c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V5"/><path d="M3 10c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></svg>',
+  dash: '<svg class="ic" viewBox="0 0 20 20"><path d="M3 17V3M3 17h14"/><rect x="5.5" y="10" width="2.6" height="5"/><rect x="9.7" y="6.5" width="2.6" height="8.5"/><rect x="13.9" y="8.5" width="2.6" height="6.5"/></svg>',
+  table: '<svg class="ic" viewBox="0 0 20 20"><rect x="2.5" y="3" width="15" height="14" rx="1"/><path d="M2.5 8h15M8 8v9"/></svg>',
+  erd: '<svg class="ic" viewBox="0 0 20 20"><rect x="2" y="3" width="5" height="4" rx="1"/><rect x="13" y="3" width="5" height="4" rx="1"/><rect x="7.5" y="13" width="5" height="4" rx="1"/><path d="M4.5 7v3.5h11V7M10 13.5V10.5"/></svg>',
+  shield: '<svg class="ic" viewBox="0 0 20 20"><path d="M10 2.5 16 5v5c0 4-2.7 6.3-6 7.5-3.3-1.2-6-3.5-6-7.5V5Z"/><path d="M7.3 9.8l1.9 1.9 3.5-3.9"/></svg>',
+  rules: '<svg class="ic" viewBox="0 0 20 20"><path d="M5 2.5h7l3 3v12H5Z"/><path d="M12 2.5v3h3"/><path d="M7.3 10h5.4M7.3 12.6h5.4M7.3 7.4h3"/></svg>',
+  flow: '<svg class="ic" viewBox="0 0 20 20"><path d="M11.5 2 5 11h5l-1.5 7 6.5-9h-5Z"/></svg>',
+  env: '<svg class="ic" viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.6v2M10 15.4v2M17.4 10h-2M4.6 10h-2M15.1 4.9l-1.4 1.4M6.3 13.7l-1.4 1.4M15.1 15.1l-1.4-1.4M6.3 6.3 4.9 4.9"/></svg>',
+  back: '<svg class="ic" viewBox="0 0 20 20"><path d="M12.5 4.5 6 10l6.5 5.5"/></svg>',
+  info: '<svg class="ic" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.3v.1"/></svg>',
+  warn: '<svg class="ic" viewBox="0 0 20 20"><path d="M10 3 17.5 16h-15Z"/><path d="M10 8.3v4M10 14.3v.1"/></svg>',
+  error: '<svg class="ic" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M7.3 7.3l5.4 5.4M12.7 7.3l-5.4 5.4"/></svg>',
+  chevronDown: '<svg class="ic" viewBox="0 0 20 20" style="width:12px;height:12px;"><path d="M5 8l5 5 5-5"/></svg>',
+  save: '<svg class="ic" viewBox="0 0 20 20"><path d="M4 3h10l3 3v11H4Z"/><path d="M6.5 3v5h6V3M6.5 17v-5h7v5"/></svg>',
+  refresh: '<svg class="ic" viewBox="0 0 20 20"><path d="M16 6.5A6.5 6.5 0 1 0 17 10"/><path d="M16 3v4h-4"/></svg>',
+  exportx: '<svg class="ic" viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="1.2"/><path d="M7 7l6 6M13 7l-6 6"/></svg>',
+  lock: '<svg class="ic" viewBox="0 0 20 20"><rect x="4.5" y="9" width="11" height="8" rx="1"/><path d="M6.5 9V6a3.5 3.5 0 0 1 7 0v3"/></svg>',
+  search: '<svg class="ic" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M16.5 16.5 13 13"/></svg>',
+  apps: '<svg class="ic" viewBox="0 0 20 20"><rect x="2.5" y="2.5" width="5" height="5" rx="1"/><rect x="12.5" y="2.5" width="5" height="5" rx="1"/><rect x="2.5" y="12.5" width="5" height="5" rx="1"/><rect x="12.5" y="12.5" width="5" height="5" rx="1"/></svg>',
+};
+function ic(name) { return ICONS[name] || ""; }
+
+/* ===================== Utilities ===================== */
+function escapeHtml(str) {
+  if (str === null || str === undefined) return "";
+  return String(str).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function fmtUsd(n) { if (n === null || n === undefined) return "—"; return "$" + Math.round(n).toLocaleString("en-US"); }
+function fmtNum(n, d) { if (n === null || n === undefined) return "—"; return n.toLocaleString("en-US", { maximumFractionDigits: d || 0 }); }
+function fmtDate(ts) { if (!ts) return "—"; return new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); }
+function fmtDateTime(ts) { if (!ts) return "—"; return new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + ", " + new Date(ts).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }
+function daysBetween(a, b) { return Math.max(0, Math.round((b - a) / 86400000)); }
+function daysInQueue(rec) { return daysBetween(rec.enteredQueueOn, Date.now()); }
+function pct(n) { if (n === null || n === undefined) return "—"; return (n > 0 ? "+" : "") + n.toFixed(1) + "%"; }
+
+function statusBadgeClass(status) {
+  var map = {
+    Draft: "badge-draft", Submitted: "badge-submitted",
+    "In Review (ESD)": "badge-review", "In Review (PLM)": "badge-review", "In Review (CG-SHORE-E)": "badge-review",
+    "Returned for Correction": "badge-returned", Approved: "badge-approved", Rejected: "badge-rejected",
+    "Pending SAM Update": "badge-pending", "SAM Updated": "badge-approved", Completed: "badge-completed", Cancelled: "badge-cancelled",
+  };
+  return map[status] || "badge-draft";
+}
+function daysBadgeClass(days) { if (days >= 20) return "badge-days-late"; if (days >= 10) return "badge-days-warn"; return "badge-days-ok"; }
+function badge(text, cls) { return '<span class="badge ' + cls + '">' + escapeHtml(text) + "</span>"; }
+
+var toastSeq = 0;
+function toast(msg, type) {
+  type = type || "info";
+  var host = document.getElementById("toastHost");
+  var el = document.createElement("div");
+  el.className = "toast " + type;
+  el.innerHTML = ic("info") + "<span>" + escapeHtml(msg) + "</span>";
+  host.appendChild(el);
+  setTimeout(function () { el.classList.add("fade"); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 300); }, 3000);
+}
+function toastDemo() { toast("This action is simulated in this prototype — no data outside this session is affected.", "info"); }
+
+/* ===================== Data shortcuts ===================== */
+var D = window.DATA;
+function catBy(code) { return D.catcodes.find(function (c) { return c.catcode === code; }); }
+function facBy(code) { return D.facs.find(function (f) { return f.fac === code; }); }
+function rpuidBy(id) { return D.rpuids.find(function (r) { return r.rpuid === id; }); }
+function pucBy(id) { return D.pucRequests.find(function (r) { return r.id === id; }); }
+function prvBy(id) { return D.prvRequests.find(function (r) { return r.id === id; }); }
+var TERMINAL = ["Completed", "Rejected", "Cancelled"];
+function isOpen(rec) { return TERMINAL.indexOf(rec.status) === -1; }
+
+/* ===================== State ===================== */
+var state = {
+  mode: "app",            // 'app' | 'maker'
+  area: "puc",             // puc | prv | refdata | dashboards
+  view: "puc-q1",
+  record: null,            // {app:'puc'|'prv', id}
+  recordTab: "details",
+  makerView: "tables",
+  makerTable: "PUC Change Request",
+  makerRole: D.securityRoles[0].name,
+};
+
+/* ===================== Navigation handlers ===================== */
+function setMode(mode) {
+  state.mode = mode;
+  if (mode === "app") { state.view = "puc-q1"; state.area = "puc"; }
+  else { state.makerView = "tables"; }
+  render();
+}
+function setArea(area) {
+  state.area = area;
+  state.record = null;
+  if (area === "puc") state.view = "puc-q1";
+  else if (area === "prv") state.view = "prv-q1";
+  else if (area === "refdata") state.view = "ref-catcode";
+  else if (area === "dashboards") state.view = "dash-ops";
+  render();
+}
+function navigate(view) {
+  state.view = view;
+  state.record = null;
+  window.scrollTo(0, 0);
+  render();
+}
+function openRecord(app, id) {
+  state.record = { app: app, id: id };
+  state.recordTab = "details";
+  window.scrollTo(0, 0);
+  render();
+}
+function setRecordTab(tab) { state.recordTab = tab; render(); }
+function backFromRecord() { state.record = null; render(); }
+function setMakerView(v) { state.makerView = v; render(); }
+function selectMakerTable(name) { state.makerTable = name; render(); }
+function selectMakerRole(name) { state.makerRole = name; render(); }
+window.APP = {
+  setMode: setMode, setArea: setArea, navigate: navigate, openRecord: openRecord,
+  setRecordTab: setRecordTab, backFromRecord: backFromRecord, setMakerView: setMakerView,
+  selectMakerTable: selectMakerTable, selectMakerRole: selectMakerRole, toastDemo: toastDemo,
+};
+
+/* ===================== Shell renderers ===================== */
+function renderSuiteHeader() {
+  var maker = state.mode === "maker";
+  return '' +
+    '<div class="suite-header ' + (maker ? "maker" : "") + '">' +
+      '<button class="suite-btn" onclick="APP.toastDemo()">' + ic("apps") + "</button>" +
+      '<div class="suite-divider"></div>' +
+      '<div class="suite-title">USCG Real Property <small>| PUC &amp; PRV Management</small></div>' +
+      '<div class="mode-switch">' +
+        '<button class="' + (!maker ? "active" : "") + '" onclick="APP.setMode(\'app\')">App Player</button>' +
+        '<button class="' + (maker ? "active" : "") + '" onclick="APP.setMode(\'maker\')">Solution (Maker)</button>' +
+      "</div>" +
+      '<span class="env-chip">GCC High — Production</span>' +
+      '<div class="suite-actions">' +
+        '<button class="suite-btn" onclick="APP.toastDemo()">' + ic("search") + "</button>" +
+        '<div class="avatar">CB</div>' +
+      "</div>" +
+    "</div>";
+}
+
+var APP_AREAS = [
+  { key: "puc", label: "PUC", icon: "puc" },
+  { key: "prv", label: "PRV", icon: "prv" },
+  { key: "refdata", label: "Reference Data", icon: "refdata" },
+  { key: "dashboards", label: "Dashboards & Reporting", icon: "dash" },
+];
+var MAKER_AREAS = [
+  { key: "tables", label: "Tables", icon: "table" },
+  { key: "erd", label: "Relationships", icon: "erd" },
+  { key: "security", label: "Security Roles", icon: "shield" },
+  { key: "rules", label: "Business Rules", icon: "rules" },
+  { key: "flows", label: "Power Automate", icon: "flow" },
+  { key: "envvars", label: "Environment Variables", icon: "env" },
+];
+
+function sitemapItem(label, active, onclick) {
+  return '<div class="sitemap-item ' + (active ? "active" : "") + '" onclick="' + onclick + '">' + escapeHtml(label) + "</div>";
+}
+
+function renderSitemapApp() {
+  var html = '<div class="sitemap"><div class="sitemap-head">' + APP_AREAS.find(function (a) { return a.key === state.area; }).label + "</div>";
+  html += '<div class="sitemap-scroll">';
+  if (state.area === "puc") {
+    html += '<div class="sitemap-group-title">My Work</div>';
+    html += sitemapItem("My PUC Submissions", state.view === "puc-my", "APP.navigate('puc-my')");
+    html += '<div class="sitemap-group-title">Workflow Queues</div>';
+    D.pucQueues.forEach(function (q) {
+      html += sitemapItem(q.label, state.view === "puc-" + q.key.toLowerCase(), "APP.navigate('puc-" + q.key.toLowerCase() + "')");
+    });
+    html += '<div class="sitemap-group-title">Cascade Management</div>';
+    html += sitemapItem("CATCODE-Wide Cascade Worklists", state.view === "puc-cascade", "APP.navigate('puc-cascade')");
+  } else if (state.area === "prv") {
+    html += '<div class="sitemap-group-title">My Work</div>';
+    html += sitemapItem("My PRV Submissions", state.view === "prv-my", "APP.navigate('prv-my')");
+    html += '<div class="sitemap-group-title">Workflow Queues</div>';
+    D.prvQueues.forEach(function (q) {
+      html += sitemapItem(q.label, state.view === "prv-" + q.key.toLowerCase(), "APP.navigate('prv-" + q.key.toLowerCase() + "')");
+    });
+    html += '<div class="sitemap-group-title">Asset Reference</div>';
+    html += sitemapItem("Real Property Assets (RPUID)", state.view === "prv-rpuid", "APP.navigate('prv-rpuid')");
+  } else if (state.area === "refdata") {
+    html += '<div class="sitemap-group-title">UFC Source Tables</div>';
+    html += sitemapItem("CATCODEs", state.view === "ref-catcode", "APP.navigate('ref-catcode')");
+    html += sitemapItem("FACs (UFC Table 3 / 6)", state.view === "ref-fac", "APP.navigate('ref-fac')");
+    html += sitemapItem("CG-to-DoD ACF Crosswalk", state.view === "ref-acf", "APP.navigate('ref-acf')");
+    html += sitemapItem("UFC Escalation Rates", state.view === "ref-esc", "APP.navigate('ref-esc')");
+  } else if (state.area === "dashboards") {
+    html += '<div class="sitemap-group-title">Dashboards</div>';
+    html += sitemapItem("SILC-BOD Operations Dashboard", state.view === "dash-ops", "APP.navigate('dash-ops')");
+    html += sitemapItem("CG-SHORE-E Approval Dashboard", state.view === "dash-approval", "APP.navigate('dash-approval')");
+    html += sitemapItem("Leadership Portfolio Dashboard", state.view === "dash-leadership", "APP.navigate('dash-leadership')");
+  }
+  html += "</div>";
+  html += '<div class="sitemap-footer">';
+  APP_AREAS.forEach(function (a) {
+    html += '<button class="area-btn ' + (state.area === a.key ? "active" : "") + '" onclick="APP.setArea(\'' + a.key + "')\">" + ic(a.icon) + '<span class="label">' + a.label + "</span></button>";
+  });
+  html += "</div></div>";
+  return html;
+}
+
+function renderSitemapMaker() {
+  var html = '<div class="sitemap maker"><div class="sitemap-head">Solution: PUC &amp; PRV Management</div><div class="sitemap-scroll">';
+  html += '<div class="sitemap-group-title">Solution Explorer</div>';
+  MAKER_AREAS.forEach(function (a) {
+    html += sitemapItem(a.label, state.makerView === a.key, "APP.setMakerView('" + a.key + "')");
+  });
+  html += "</div></div>";
+  return html;
+}
+
+function renderBreadcrumb() {
+  var parts = [];
+  if (state.mode === "maker") {
+    parts.push(["Solution", null]);
+    parts.push([MAKER_AREAS.find(function (a) { return a.key === state.makerView; }).label, null]);
+  } else if (state.record) {
+    var isPuc = state.record.app === "puc";
+    parts.push([isPuc ? "PUC" : "PRV", null]);
+    parts.push([(isPuc ? pucBy(state.record.id) : prvBy(state.record.id)).id, "current"]);
+  } else {
+    var areaLabel = APP_AREAS.find(function (a) { return a.key === state.area; }).label;
+    parts.push([areaLabel, null]);
+    parts.push([viewTitle(state.view), "current"]);
+  }
+  return '<div class="breadcrumb-bar">' + parts.map(function (p, i) {
+    return (i > 0 ? '<span class="crumb-sep">/</span>' : "") + '<span class="crumb ' + (p[1] || "") + '">' + escapeHtml(p[0]) + "</span>";
+  }).join("") + "</div>";
+}
+
+function viewTitle(view) {
+  var titles = {
+    "puc-my": "My PUC Submissions", "prv-my": "My PRV Submissions",
+    "puc-cascade": "CATCODE-Wide Cascade Worklists", "prv-rpuid": "Real Property Assets (RPUID)",
+    "ref-catcode": "CATCODEs", "ref-fac": "FACs", "ref-acf": "CG-to-DoD ACF Crosswalk", "ref-esc": "UFC Escalation Rates",
+    "dash-ops": "SILC-BOD Operations Dashboard", "dash-approval": "CG-SHORE-E Approval Dashboard", "dash-leadership": "Leadership Portfolio Dashboard",
+  };
+  if (titles[view]) return titles[view];
+  var pucQ = D.pucQueues.find(function (q) { return "puc-" + q.key.toLowerCase() === view; });
+  if (pucQ) return pucQ.label;
+  var prvQ = D.prvQueues.find(function (q) { return "prv-" + q.key.toLowerCase() === view; });
+  if (prvQ) return prvQ.label;
+  return view;
+}
+
+/* ===================== Command bar ===================== */
+function renderCommandBar() {
+  if (state.mode === "maker") {
+    return '<div class="command-bar">' +
+      '<button class="cmd-btn primary" onclick="APP.toastDemo()">' + ic("save") + " Publish</button>" +
+      '<div class="cmd-sep"></div>' +
+      '<button class="cmd-btn" onclick="APP.toastDemo()">' + ic("refresh") + " Solution Checker</button>" +
+      "</div>";
+  }
+  if (state.record) {
+    return '<div class="command-bar">' +
+      '<button class="cmd-btn primary" onclick="APP.toastDemo()">' + ic("save") + " Save</button>" +
+      '<button class="cmd-btn" onclick="APP.toastDemo()">' + ic("save") + " Save &amp; Close</button>" +
+      '<div class="cmd-sep"></div>' +
+      '<button class="cmd-btn" onclick="APP.toastDemo()">' + ic("refresh") + " Refresh</button>" +
+      "</div>";
+  }
+  return '<div class="command-bar">' +
+    '<button class="cmd-btn primary" onclick="APP.toastDemo()">' + ic("save") + " New</button>" +
+    '<button class="cmd-btn" onclick="APP.toastDemo()">' + ic("refresh") + " Refresh</button>" +
+    '<button class="cmd-btn" onclick="APP.toastDemo()">' + ic("exportx") + " Export to Excel</button>" +
+    "</div>";
+}
+
+/* ===================== Grid helper ===================== */
+function gridTable(cols, rows) {
+  var thead = "<tr>" + cols.map(function (c) { return "<th>" + escapeHtml(c) + "</th>"; }).join("") + "</tr>";
+  var body = rows.map(function (r) { return "<tr class=\"clickable\" onclick=\"" + r.onclick + "\">" + r.cells.join("") + "</tr>"; }).join("");
+  return '<div class="grid-wrap"><table class="data-grid"><thead>' + thead + "</thead><tbody>" + body + "</tbody></table></div>";
+}
+
+/* ===================== Queue / My views (PUC + PRV) ===================== */
+function queueRows(app, list) {
+  return list.map(function (rec) {
+    var days = daysInQueue(rec);
+    var name = app === "puc" ? (catBy(rec.catcode) || {}).title : (rpuidBy(rec.rpuid) || {}).facility;
+    var idCode = app === "puc" ? rec.catcode : rec.rpuid;
+    return {
+      onclick: "APP.openRecord('" + app + "','" + rec.id + "')",
+      cells: [
+        "<td><a class=\"row-link\">" + escapeHtml(rec.id) + "</a></td>",
+        "<td>" + escapeHtml(idCode) + "</td>",
+        "<td>" + escapeHtml(name || "—") + "</td>",
+        "<td>" + escapeHtml(queueLabelFor(app, rec.queue)) + "</td>",
+        "<td>" + badge(rec.status, statusBadgeClass(rec.status)) + "</td>",
+        "<td class=\"num-cell\">" + badge(days + "d", daysBadgeClass(days)) + "</td>",
+        "<td>" + escapeHtml(rec.assignedReviewer || "—") + "</td>",
+        "<td>" + fmtDate(rec.submissionDate) + "</td>",
+      ],
+    };
+  });
+}
+function queueLabelFor(app, key) {
+  var list = app === "puc" ? D.pucQueues : D.prvQueues;
+  var q = list.find(function (x) { return x.key === key; });
+  return q ? q.label : key;
+}
+var VIEW_COLS = ["Package ID", "CATCODE / RPUID", "Asset / CATCODE Title", "Current Queue", "Status", "Days in Queue", "Assigned Reviewer", "Submission Date"];
+
+function renderQueueView(app, queueKey) {
+  var list = (app === "puc" ? D.pucRequests : D.prvRequests).filter(function (r) { return r.queue === queueKey; });
+  var label = queueLabelFor(app, queueKey);
+  var html = '<div class="view-pad">';
+  html += '<div class="view-toolbar"><span class="view-title">' + escapeHtml(label) + '</span><span class="view-count">' + list.length + " records</span></div>";
+  html += '<p class="view-sub">' + (app === "puc" ? "PUC" : "PRV") + " application &middot; view filtered to Current Queue = &ldquo;" + escapeHtml(label) + "&rdquo;</p>";
+  if (list.length === 0) {
+    html += '<div class="grid-wrap" style="padding:24px;color:var(--text-muted);text-align:center;">No records currently in this queue.</div>';
+  } else {
+    html += gridTable(VIEW_COLS, queueRows(app, list));
+  }
+  html += "</div>";
+  return html;
+}
+function renderMyView(app) {
+  var mine = app === "puc" ? ["PUC-00001"] : ["PRV-00001"];
+  var list = (app === "puc" ? D.pucRequests : D.prvRequests).filter(function (r) { return mine.indexOf(r.id) !== -1; });
+  var html = '<div class="view-pad"><div class="view-toolbar"><span class="view-title">My ' + app.toUpperCase() + ' Submissions</span><span class="view-count">' + list.length + " records</span></div>";
+  html += '<p class="view-sub">Personal view &middot; filtered to Requestor = current user</p>';
+  html += gridTable(VIEW_COLS, queueRows(app, list));
+  html += "</div>";
+  return html;
+}
+function renderCascadeView() {
+  var items = [];
+  D.pucRequests.forEach(function (r) { (r.cascade || []).forEach(function (c) { items.push(Object.assign({ source: r.id, catcode: r.catcode }, c)); }); });
+  var html = '<div class="view-pad"><div class="view-toolbar"><span class="view-title">CATCODE-Wide Cascade Worklists</span><span class="view-count">' + items.length + " items</span></div>";
+  html += '<p class="view-sub">Every RPUID evaluated by a CATCODE-wide PUC approval — auto-recalculated assets and assets flagged for manual review (Flow PUC-04/PRV-06).</p>';
+  var rows = items.map(function (it) {
+    return { onclick: "APP.openRecord('puc','" + it.source + "')", cells: [
+      "<td>" + escapeHtml(it.rpuid) + "</td>",
+      "<td>" + escapeHtml(it.catcode) + "</td>",
+      "<td><a class=\"row-link\">" + escapeHtml(it.source) + "</a></td>",
+      "<td>" + (it.manuallyRevisedAtCascade ? "Yes" : "No") + "</td>",
+      "<td>" + badge(it.action, it.action === "Auto-Recalculated" ? "badge-approved" : "badge-pending") + "</td>",
+      "<td>" + badge(it.resolutionStatus, it.resolutionStatus === "Open" ? "badge-submitted" : "badge-completed") + "</td>",
+    ] };
+  });
+  html += gridTable(["RPUID", "CATCODE", "Source PUC Request", "Manually Revised", "Action", "Resolution Status"], rows);
+  html += "</div>";
+  return html;
+}
+function renderRpuidView() {
+  var rows = D.rpuids.map(function (r) {
+    return { onclick: "APP.toastDemo()", cells: [
+      "<td>" + escapeHtml(r.rpuid) + "</td>", "<td>" + escapeHtml(r.facility) + "</td>", "<td>" + escapeHtml(r.catcode) + "</td>",
+      "<td>" + escapeHtml(r.productLine) + "</td>", "<td class=\"num-cell\">" + fmtUsd(r.currentPRV) + "</td>",
+      "<td>" + (r.manuallyRevised ? badge("Yes", "badge-pending") : badge("No", "badge-completed")) + "</td>",
+      "<td>" + fmtDate(new Date(r.lastFullRecalc).getTime()) + "</td>",
+    ] };
+  });
+  var html = '<div class="view-pad"><div class="view-toolbar"><span class="view-title">Real Property Assets (RPUID)</span><span class="view-count">' + rows.length + " records</span></div>";
+  html += gridTable(["RPUID", "Facility Name", "CATCODE", "Product Line", "Current PRV", "Manually Revised", "Last Full Recalc"], rows);
+  html += "</div>";
+  return html;
+}
+
+/* ===================== Reference data views ===================== */
+function renderRefView(which) {
+  var html = '<div class="view-pad">';
+  if (which === "catcode") {
+    html += '<div class="view-toolbar"><span class="view-title">CATCODEs</span><span class="view-count">' + D.catcodes.length + " active</span></div>";
+    var rows = D.catcodes.map(function (c) { return { onclick: "APP.toastDemo()", cells: [
+      "<td>" + escapeHtml(c.catcode) + "</td>", "<td>" + escapeHtml(c.title) + "</td>", "<td>" + escapeHtml(c.productLine + " / " + c.assetLine) + "</td>",
+      "<td class=\"num-cell\">$" + c.currentPUC.toFixed(2) + " / " + c.uom + "</td>", "<td>" + escapeHtml(c.source) + "</td>",
+      "<td>" + (c.mixedUse ? badge("Mixed-Use", "badge-pending") : "—") + "</td>",
+    ] }; });
+    html += gridTable(["CATCODE", "Title", "Product / Asset Line", "Current PUC", "Source", "Flags"], rows);
+  } else if (which === "fac") {
+    html += '<div class="view-toolbar"><span class="view-title">FACs — UFC Table 3 / Table 6</span><span class="view-count">' + D.facs.length + " records</span></div>";
+    var rows2 = D.facs.map(function (f) { return { onclick: "APP.toastDemo()", cells: [
+      "<td>" + escapeHtml(f.fac) + "</td>", "<td>" + escapeHtml(f.title) + "</td>", "<td>" + escapeHtml(f.ufcUom) + "</td>",
+      "<td>" + badge(f.table3Status, f.table3Status === "TBP" ? "badge-rejected" : "badge-completed") + "</td>",
+      "<td class=\"num-cell\">" + (f.table3Value ? "$" + f.table3Value.toFixed(2) : "—") + "</td>",
+      "<td class=\"num-cell\">" + (f.table6Value ? "$" + f.table6Value.toFixed(2) : "—") + "</td>",
+    ] }; });
+    html += gridTable(["FAC", "Title", "UFC UOM", "Table 3 Status", "Table 3 Value", "Table 6 Derived Value"], rows2);
+  } else if (which === "acf") {
+    html += '<div class="view-toolbar"><span class="view-title">CG-to-DoD ACF Crosswalk</span><span class="view-count">' + D.acfCrosswalk.length + " records</span></div>";
+    html += '<div class="banner banner-info">' + ic("info") + "<span>Net-new reference table (Finding 2) — no Coast Guard installations exist in the DoD Area Cost Factor table today. Owner: SILC-ESD (recommended, pending confirmation).</span></div>";
+    var rows3 = D.acfCrosswalk.map(function (a) { return { onclick: "APP.toastDemo()", cells: [
+      "<td>" + escapeHtml(a.site) + "</td>", "<td>" + escapeHtml(a.proxy) + "</td>", "<td class=\"num-cell\">" + a.acf.toFixed(2) + "</td>",
+      "<td class=\"num-cell\">" + a.sustainmentAcf.toFixed(2) + "</td>", "<td>" + escapeHtml(a.conus) + "</td>",
+    ] }; });
+    html += gridTable(["CG Site", "Proxy DoD Installation", "ACF", "Sustainment ACF", "CONUS/OCONUS"], rows3);
+  } else if (which === "esc") {
+    html += '<div class="view-toolbar"><span class="view-title">UFC Escalation Rates (Table 4-3)</span><span class="view-count">' + D.escalationRates.length + " fiscal years</span></div>";
+    var rows4 = D.escalationRates.map(function (e) { return { onclick: "APP.toastDemo()", cells: [
+      "<td>" + escapeHtml(e.fy) + "</td>", "<td class=\"num-cell\">" + (e.rate * 100).toFixed(1) + "%</td>", "<td class=\"num-cell\">" + e.cumulativeFactor.toFixed(6) + "</td>",
+    ] }; });
+    html += gridTable(["FY", "Annual Escalation Rate", "Cumulative Escalation Factor (PRV)"], rows4);
+  }
+  html += "</div>";
+  return html;
+}
+
+/* ===================== Dashboards ===================== */
+function statTile(label, value, cls, sub) {
+  return '<div class="stat-tile"><div class="stat-label">' + escapeHtml(label) + '</div><div class="stat-value ' + (cls || "") + '">' + value + "</div>" + (sub ? '<div class="stat-sub">' + sub + "</div>" : "") + "</div>";
+}
+function chartRow(label, value, max, cls, valueText) {
+  var w = max > 0 ? Math.round((value / max) * 100) : 0;
+  return '<div class="chart-row"><span class="chart-label">' + escapeHtml(label) + '</span><span class="chart-track"><span class="chart-fill ' + cls + '" style="width:' + w + '%"></span></span><span class="chart-value">' + escapeHtml(valueText != null ? valueText : String(value)) + "</span></div>";
+}
+function renderDashOps() {
+  var openPuc = D.pucRequests.filter(isOpen).length;
+  var openPrv = D.prvRequests.filter(isOpen).length;
+  var pucQ1 = D.pucRequests.filter(function (r) { return r.queue === "Q1"; }).length;
+  var prvQ4 = D.prvRequests.filter(function (r) { return r.queue === "Q4"; }).length;
+  var maxPuc = Math.max.apply(null, D.pucQueues.map(function (q) { return D.pucRequests.filter(function (r) { return r.queue === q.key; }).length; }).concat([1]));
+  var maxPrv = Math.max.apply(null, D.prvQueues.map(function (q) { return D.prvRequests.filter(function (r) { return r.queue === q.key; }).length; }).concat([1]));
+  var html = '<div class="view-pad"><div class="page-title">SILC-BOD Operations Dashboard</div><p class="page-sub">Queue volumes and aging across both applications.</p>';
+  html += '<div class="stat-row">' +
+    statTile("Open PUC Requests", openPuc) + statTile("Open PRV Requests", openPrv) +
+    statTile("New in PLM Submission (PUC)", pucQ1) + statTile("Awaiting CG-SHORE-E (PRV)", prvQ4) +
+    "</div>";
+  html += '<div class="dash-grid">';
+  html += '<div class="chart-panel"><div class="chart-panel-title">PUC — Open Requests by Queue</div>' +
+    D.pucQueues.map(function (q) { var n = D.pucRequests.filter(function (r) { return r.queue === q.key; }).length; return chartRow(q.label, n, maxPuc, "a"); }).join("") + "</div>";
+  html += '<div class="chart-panel"><div class="chart-panel-title">PRV — Open Requests by Queue</div>' +
+    D.prvQueues.map(function (q) { var n = D.prvRequests.filter(function (r) { return r.queue === q.key; }).length; return chartRow(q.label, n, maxPrv, "b"); }).join("") + "</div>";
+  html += "</div></div>";
+  return html;
+}
+function renderDashApproval() {
+  var pucPending = D.pucRequests.filter(function (r) { return r.queue === "Q3"; });
+  var prvPending = D.prvRequests.filter(function (r) { return r.queue === "Q4"; });
+  var all = D.pucRequests.concat(D.prvRequests);
+  var approved = all.filter(function (r) { return ["Approved", "Completed"].indexOf(r.status) !== -1; }).length;
+  var rejected = all.filter(function (r) { return r.status === "Rejected"; }).length;
+  var returned = all.filter(function (r) { return r.queueHistory.some(function (h) { return h.action.indexOf("Returned") !== -1; }); }).length;
+  var maxDec = Math.max(approved, rejected, returned, 1);
+  var html = '<div class="view-pad"><div class="page-title">CG-SHORE-E Approval Dashboard</div><p class="page-sub">Items awaiting final policy decision, both applications.</p>';
+  html += '<div class="stat-row">' + statTile("Awaiting My Approval", pucPending.length + prvPending.length, "blue") + statTile("Approved (all-time, sample)", approved, "green") + statTile("Rejected (all-time, sample)", rejected, "risk") + "</div>";
+  html += '<div class="chart-panel"><div class="chart-panel-title">Awaiting Approval</div>';
+  var rows = pucPending.map(function (r) { return { onclick: "APP.openRecord('puc','" + r.id + "')", cells: ["<td><a class=\"row-link\">" + r.id + "</a></td>", "<td>PUC</td>", "<td>" + escapeHtml(catBy(r.catcode).title) + "</td>", "<td class=\"num-cell\">" + badge(daysInQueue(r) + "d", daysBadgeClass(daysInQueue(r))) + "</td>"] }; })
+    .concat(prvPending.map(function (r) { return { onclick: "APP.openRecord('prv','" + r.id + "')", cells: ["<td><a class=\"row-link\">" + r.id + "</a></td>", "<td>PRV</td>", "<td>" + escapeHtml(rpuidBy(r.rpuid).facility) + "</td>", "<td class=\"num-cell\">" + badge(daysInQueue(r) + "d", daysBadgeClass(daysInQueue(r))) + "</td>"] }; }));
+  html += gridTable(["Package ID", "App", "Asset", "Days in Queue"], rows);
+  html += "</div>";
+  html += '<div class="chart-panel"><div class="chart-panel-title">Decisions (sample data)</div>' +
+    chartRow("Approved / Completed", approved, maxDec, "a") + chartRow("Rejected", rejected, maxDec, "b") + chartRow("Returned for Correction", returned, maxDec, "a") + "</div>";
+  html += "</div>";
+  return html;
+}
+function renderDashLeadership() {
+  var total = D.rpuids.reduce(function (s, r) { return s + r.currentPRV; }, 0);
+  var manual = D.rpuids.filter(function (r) { return r.manuallyRevised; });
+  var manualValue = manual.reduce(function (s, r) { return s + r.currentPRV; }, 0);
+  var byPL = {};
+  D.rpuids.forEach(function (r) { byPL[r.productLine] = (byPL[r.productLine] || 0) + r.currentPRV; });
+  var maxPL = Math.max.apply(null, Object.values(byPL).concat([1]));
+  var html = '<div class="view-pad"><div class="page-title">Leadership Portfolio Dashboard</div><p class="page-sub">Portfolio-level PRV rollup supporting DLM budget allocation.</p>';
+  html += '<div class="stat-row">' + statTile("Total Portfolio PRV (sample)", fmtUsd(total), "blue") + statTile("Manually Revised (count)", manual.length + " of " + D.rpuids.length) + statTile("Manually Revised (value share)", Math.round((manualValue / total) * 100) + "%") + "</div>";
+  html += '<div class="chart-panel"><div class="chart-panel-title">PRV by Product Line</div>' +
+    Object.keys(byPL).map(function (pl) { return chartRow(pl, byPL[pl], maxPL, "a", fmtUsd(byPL[pl])); }).join("") + "</div>";
+  html += '<div class="chart-panel"><div class="chart-panel-title">Standard (Formula) vs. Manually Revised — Portfolio Value</div>' +
+    '<div class="chart-row"><span class="chart-label">Portfolio PRV</span><span class="chart-track">' +
+    '<span class="chart-fill a" style="width:' + Math.round(((total - manualValue) / total) * 100) + '%"></span>' +
+    '<span class="chart-fill b" style="width:' + Math.round((manualValue / total) * 100) + '%"></span>' +
+    '</span><span class="chart-value">' + fmtUsd(total) + "</span></div>" +
+    '<div class="legend-row"><span><i class="legend-dot" style="background:var(--blue)"></i>Standard (formula-calculated)</span><span><i class="legend-dot" style="background:var(--green)"></i>Manually revised</span></div>' +
+    "</div>";
+  html += "</div>";
+  return html;
+}
+
+/* ===================== Record form: side cards ===================== */
+function sideCardCurrentQueue(app, rec) {
+  var days = daysInQueue(rec);
+  return '<div class="side-card accent"><div class="side-card-title">Current Queue</div>' +
+    '<div class="side-big">' + escapeHtml(queueLabelFor(app, rec.queue)) + "</div>" +
+    '<div class="side-big-sub">' + badge(rec.status, statusBadgeClass(rec.status)) + " &nbsp; " + badge(days + " days in queue", daysBadgeClass(days)) + "</div>" +
+    "</div>";
+}
+function sideCardPreviousQueues(rec) {
+  var hist = rec.queueHistory.filter(function (h) { return h.exitedOn; });
+  var body = hist.length
+    ? hist.map(function (h) {
+        return '<div class="pq-item"><div class="pq-queue">' + escapeHtml(h.queue) + "</div><div class=\"pq-meta\">" + fmtDate(h.enteredOn) + " &rarr; " + fmtDate(h.exitedOn) + " &middot; " + escapeHtml(h.actionedBy) + " &middot; " + escapeHtml(h.action) + "</div></div>";
+      }).join("")
+    : '<div class="pq-meta" style="padding:6px 0;">No prior queues — this is the first stage.</div>';
+  return '<div class="side-card"><div class="side-card-title">Previous Queue(s) <span style="font-weight:400;text-transform:none;">' + hist.length + '</span></div>' + body +
+    '<div style="margin-top:8px;"><a onclick="APP.setRecordTab(\'history\')" style="font-size:12px;">View full queue &amp; audit history &rsaquo;</a></div></div>';
+}
+function sideCardSamData(rec, currentLabel, uom) {
+  return '<div class="side-card"><div class="side-card-title">SAM Data</div>' +
+    '<div class="kv-row"><span class="k">' + currentLabel + '</span><span class="v">' + fmtUsd(rec.currentPUC != null ? rec.currentPUC : rec.currentPRV) + (uom ? " / " + uom : "") + '</span></div>' +
+    '<div class="kv-row"><span class="k">SAM Ticket ID</span><span class="v">' + escapeHtml(rec.samTicketId || "Not yet issued") + '</span></div>' +
+    '<div class="kv-row"><span class="k">SAM Update Confirmed</span><span class="v">' + (rec.samUpdateConfirmed ? badge("Yes", "badge-approved") : badge("No", "badge-pending")) + '</span></div>' +
+    '<div class="kv-row"><span class="k">Confirmation Date</span><span class="v">' + fmtDate(rec.samUpdateConfirmedOn) + "</span></div>" +
+    '<div class="kv-row" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border-light);"><span class="k" style="font-style:italic;">SAM entry is a manual SILC-BISB confirmation (Design Decision D8) — not an automated write-back.</span></div>' +
+    "</div>";
+}
+function sideCardKeyInfo(app, rec) {
+  var rows = [["Requestor", rec.requestor], ["Product Line", rec.productLine], ["Submission Date", fmtDate(rec.submissionDate)], ["Last Modified", fmtDateTime(rec.lastModified)]];
+  if (app === "puc") rows.push(["Request Type", rec.requestType + (rec.systemGenerated ? " (System)" : "")]);
+  else { rows.push(["Trigger Source", rec.triggerSource]); rows.push(["Method", rec.method]); }
+  return '<div class="side-card"><div class="side-card-title">Key Info</div>' + rows.map(function (r) { return '<div class="kv-row"><span class="k">' + escapeHtml(r[0]) + '</span><span class="v">' + escapeHtml(r[1] || "—") + "</span></div>"; }).join("") + "</div>";
+}
+
+/* ===================== Record form: tabs bar ===================== */
+function tabsBar(tabs) {
+  return '<div class="tabs">' + tabs.map(function (t) {
+    return '<button class="tab-btn ' + (state.recordTab === t.key ? "active" : "") + '" onclick="APP.setRecordTab(\'' + t.key + "')\">" + escapeHtml(t.label) + "</button>";
+  }).join("") + "</div>";
+}
+function fieldGrid(fields) {
+  return '<div class="field-grid">' + fields.map(function (f) {
+    return '<div class="field ' + (f.full ? "full" : "") + '"><div class="field-label">' + escapeHtml(f.label) + '</div><div class="field-value ' + (f.locked ? "locked" : (f.block ? "block" : "")) + '">' + (f.locked ? ic("lock") : "") + (f.html || escapeHtml(f.value != null ? f.value : "—")) + "</div></div>";
+  }).join("") + "</div>";
+}
+function historyTable(hist) {
+  var rows = hist.map(function (h) { return { onclick: "", cells: [
+    "<td>" + escapeHtml(h.queue) + "</td>", "<td>" + fmtDateTime(h.enteredOn) + "</td>", "<td>" + (h.exitedOn ? fmtDateTime(h.exitedOn) : badge("Active", "badge-submitted")) + "</td>",
+    "<td>" + escapeHtml(h.actionedBy) + "</td>", "<td>" + escapeHtml(h.action) + "</td>", "<td>" + escapeHtml(h.comments || "—") + "</td>",
+  ] }; });
+  return gridTable(["Queue", "Entered On", "Exited On", "Actioned By", "Action Taken", "Comments"], rows).replace(/class="clickable"/g, "");
+}
+
+/* ===================== PUC record form ===================== */
+function renderPucRecord(id) {
+  var rec = pucBy(id);
+  var cat = catBy(rec.catcode);
+  var fac = facBy(cat.fac);
+  var days = daysInQueue(rec);
+  var html = '<div class="record-header">' +
+    '<button class="back-link" onclick="APP.backFromRecord()">' + ic("back") + " Back to " + escapeHtml(queueLabelFor("puc", rec.queue)) + "</button>" +
+    '<div class="record-title-row"><span class="record-title"><span class="num">PUC Change Request</span>' + escapeHtml(rec.id) + "</span>" + badge(rec.status, statusBadgeClass(rec.status)) + (rec.systemGenerated ? badge("System Generated", "badge-system") : "") + "</div>" +
+    '<div class="record-summary">' +
+      '<div class="summary-item"><span class="summary-label">CATCODE</span><span class="summary-value">' + escapeHtml(rec.catcode) + " — " + escapeHtml(cat.title) + '</span></div>' +
+      '<div class="summary-item"><span class="summary-label">Current Queue</span><span class="summary-value">' + escapeHtml(queueLabelFor("puc", rec.queue)) + '</span></div>' +
+      '<div class="summary-item"><span class="summary-label">Days in Queue</span><span class="summary-value">' + days + '</span></div>' +
+      '<div class="summary-item"><span class="summary-label">Assigned Reviewer</span><span class="summary-value">' + escapeHtml(rec.assignedReviewer || "—") + "</span></div>" +
+    "</div></div>";
+
+  var tabs = [{ key: "details", label: "Request Details" }, { key: "esd", label: "Technical Review (ESD)" }, { key: "shoreE", label: "Policy Approval (CG-SHORE-E)" }];
+  if (rec.cascade) tabs.push({ key: "cascade", label: "Cascade Impact" });
+  tabs.push({ key: "history", label: "Audit & History" });
+  html += tabsBar(tabs);
+
+  var body = "";
+  if (rec.sourceBlocked) body += '<div class="banner banner-error">' + ic("error") + "<span><b>BR-PUC-01:</b> " + escapeHtml(rec.blockReason) + "</span></div>";
+
+  if (state.recordTab === "details") {
+    body += fieldGrid([
+      { label: "CATCODE", value: rec.catcode }, { label: "CATCODE Title", value: cat.title },
+      { label: "FAC", value: cat.fac + " — " + fac.title }, { label: "Request Type", value: rec.requestType + (rec.systemGenerated ? " (System)" : "") },
+      { label: "UFC UOM", value: fac.ufcUom }, { label: "SAM UOM", value: rec.uom },
+      { label: "Current PUC", value: "$" + rec.currentPUC.toFixed(2) + " / " + rec.uom }, { label: "Proposed PUC", value: rec.proposedPUC != null ? "$" + rec.proposedPUC.toFixed(2) + " / " + rec.uom : "Blocked — see banner" },
+      { label: "PUC Source", value: rec.source }, { label: "Variance %", value: rec.variance != null ? pct(rec.variance) : "—" },
+      { label: "Product Line / Asset Line", value: rec.productLine }, { label: "Requestor", value: rec.requestor },
+      { label: "Justification", value: rec.justification || "—", full: true, block: true },
+    ]);
+  } else if (state.recordTab === "esd") {
+    var r = rec.reviews.esd;
+    body += fieldGrid(r ? [
+      { label: "ESD Reviewer", value: r.reviewer }, { label: "Review Date", value: fmtDate(r.date) },
+      { label: "Recommendation", value: r.recommendation }, { label: "Comments", value: r.comments || "—", full: true, block: true },
+    ] : [{ label: "Status", value: "Not yet reached SILC-ESD Review.", full: true }]);
+  } else if (state.recordTab === "shoreE") {
+    var s = rec.reviews.shoreE;
+    body += fieldGrid(s ? [
+      { label: "Approver", value: s.approver }, { label: "Approval Date", value: fmtDate(s.date) },
+      { label: "Decision", value: s.decision }, { label: "Effective Date", value: s.effectiveDate || "—" },
+      { label: "Decision Comments", value: s.comments || "—", full: true, block: true },
+    ] : [{ label: "Status", value: "Not yet reached CG-SHORE-E Review.", full: true }]);
+  } else if (state.recordTab === "cascade" && rec.cascade) {
+    body += '<div class="stat-row">' + statTile("RPUIDs Affected", rec.rpuidsAffected) + statTile("Flagged — Manually Revised", rec.rpuidsFlaggedManual, "risk") + statTile("SAM Ticket", rec.samTicketId || "—") + "</div>";
+    body += '<div class="subgrid-title">PUC Cascade Worklist Items <span class="cnt">(' + rec.cascade.length + " shown)</span></div>";
+    var crows = rec.cascade.map(function (c) { return { onclick: "", cells: [
+      "<td>" + escapeHtml(c.rpuid) + "</td>", "<td>" + (c.manuallyRevisedAtCascade ? "Yes" : "No") + "</td>",
+      "<td>" + badge(c.action, c.action === "Auto-Recalculated" ? "badge-approved" : "badge-pending") + "</td>",
+      "<td>" + badge(c.resolutionStatus, c.resolutionStatus === "Open" ? "badge-submitted" : "badge-completed") + "</td>",
+    ] }; });
+    body += gridTable(["RPUID", "Manually Revised at Cascade", "Action", "Resolution Status"], crows).replace(/class="clickable"/g, "");
+  } else if (state.recordTab === "history") {
+    body += '<div class="subgrid-title">PUC Queue History <span class="cnt">(' + rec.queueHistory.length + " entries)</span></div>";
+    body += historyTable(rec.queueHistory);
+  }
+
+  var side = sideCardCurrentQueue("puc", rec) + sideCardPreviousQueues(rec) + sideCardSamData(rec, "Current PUC", rec.uom) + sideCardKeyInfo("puc", rec);
+  html += '<div class="tab-content"><div class="form-cols"><div class="form-main">' + body + '</div><div class="side-col">' + side + "</div></div></div>";
+  return html;
+}
+
+/* ===================== PRV record form ===================== */
+function renderPrvRecord(id) {
+  var rec = prvBy(id);
+  var asset = rpuidBy(rec.rpuid);
+  var days = daysInQueue(rec);
+  var html = '<div class="record-header">' +
+    '<button class="back-link" onclick="APP.backFromRecord()">' + ic("back") + " Back to " + escapeHtml(queueLabelFor("prv", rec.queue)) + "</button>" +
+    '<div class="record-title-row"><span class="record-title"><span class="num">PRV Change Request</span>' + escapeHtml(rec.id) + "</span>" + badge(rec.status, statusBadgeClass(rec.status)) + (rec.systemGenerated ? badge("System Generated", "badge-system") : "") + "</div>" +
+    '<div class="record-summary">' +
+      '<div class="summary-item"><span class="summary-label">RPUID</span><span class="summary-value">' + escapeHtml(rec.rpuid) + " — " + escapeHtml(asset.facility) + '</span></div>' +
+      '<div class="summary-item"><span class="summary-label">Current Queue</span><span class="summary-value">' + escapeHtml(queueLabelFor("prv", rec.queue)) + '</span></div>' +
+      '<div class="summary-item"><span class="summary-label">Days in Queue</span><span class="summary-value">' + days + '</span></div>' +
+      '<div class="summary-item"><span class="summary-label">Assigned Reviewer</span><span class="summary-value">' + escapeHtml(rec.assignedReviewer || "—") + "</span></div>" +
+    "</div></div>";
+
+  var tabs = [{ key: "details", label: "Request Details" }, { key: "plm", label: "PLM Review" }, { key: "esd", label: "Technical Review (ESD)" }, { key: "shoreE", label: "Policy Approval (CG-SHORE-E)" }, { key: "history", label: "Audit & History" }];
+  html += tabsBar(tabs);
+
+  var body = "";
+  if (rec.bypassedQueueChain) body += '<div class="banner banner-warn">' + ic("warn") + "<span><b>5-Year Hard Reversion:</b> this record bypassed the queue chain entirely — a direct, automatic system action per Table 28. No approval required.</span></div>";
+
+  if (state.recordTab === "details") {
+    body += fieldGrid([
+      { label: "RPUID", value: rec.rpuid }, { label: "Facility Name", value: asset.facility },
+      { label: "CATCODE", value: asset.catcode }, { label: "Site / SUID", value: asset.suid },
+      { label: "Current PRV", value: fmtUsd(rec.currentPRV) }, { label: "Proposed / Calculated PRV", value: rec.proposedPRV != null ? fmtUsd(rec.proposedPRV) : "Pending estimate" },
+      { label: "Trigger Source", value: rec.triggerSource + (rec.systemGenerated ? " (System)" : "") }, { label: "Method", value: rec.method },
+      { label: "Q (Facility Quantity)", value: fmtNum(asset.q) + " " + asset.uom }, { label: "Manually Revised (pre-request)", value: asset.manuallyRevised ? "Yes" : "No" },
+      rec.aeFirm ? { label: "A/E Firm", value: rec.aeFirm } : { label: "Estimate Class", value: "Class 3" },
+      rec.sowRef ? { label: "SOW Reference", value: rec.sowRef } : { label: "PE Signature", value: rec.peSignature || "—" },
+      { label: "Justification", value: rec.justification || "—", full: true, block: true },
+    ]);
+  } else if (state.recordTab === "plm") {
+    var p = rec.reviews.plm;
+    body += fieldGrid(p ? [
+      { label: "PLM Reviewer", value: p.reviewer }, { label: "Review Date", value: fmtDate(p.date) },
+      { label: "Recommendation", value: p.recommendation }, { label: "Comments", value: p.comments || "—", full: true, block: true },
+    ] : [{ label: "Status", value: "Not yet reached PLM Review.", full: true }]);
+  } else if (state.recordTab === "esd") {
+    var e = rec.reviews.esd;
+    body += fieldGrid(e ? [
+      { label: "ESD Reviewer", value: e.reviewer }, { label: "Review Date", value: fmtDate(e.date) },
+      { label: "Recommendation", value: e.recommendation }, { label: "Comments", value: e.comments || "—", full: true, block: true },
+    ] : [{ label: "Status", value: "Not yet reached SILC-ESD Review.", full: true }]);
+  } else if (state.recordTab === "shoreE") {
+    var s = rec.reviews.shoreE;
+    body += fieldGrid(s ? [
+      { label: "Approver", value: s.approver }, { label: "Approval Date", value: fmtDate(s.date) },
+      { label: "Decision", value: s.decision }, { label: "Effective Date", value: s.effectiveDate || "—" },
+      { label: "Decision Comments", value: s.comments || "—", full: true, block: true },
+    ] : [{ label: "Status", value: rec.bypassedQueueChain ? "N/A — automatic reversion, no approval step." : "Not yet reached CG-SHORE-E Review.", full: true }]);
+  } else if (state.recordTab === "history") {
+    body += '<div class="subgrid-title">PRV Queue History <span class="cnt">(' + rec.queueHistory.length + " entries)</span></div>";
+    body += historyTable(rec.queueHistory);
+    body += '<div class="subgrid-title">PRV Snapshot History <span class="cnt">(point-in-time audit)</span></div>';
+    var snap = (rec.reviews.shoreE && rec.proposedPRV != null) ? [{ value: rec.proposedPRV, date: rec.reviews.shoreE.effectiveDate, reason: "Approval" }]
+      : (rec.bypassedQueueChain ? [{ value: rec.proposedPRV, date: fmtDate(rec.lastModified), reason: "5-Year-Reversion" }] : []);
+    if (snap.length) {
+      var srows = snap.map(function (sn) { return { onclick: "", cells: ["<td>" + escapeHtml(rec.rpuid) + "</td>", "<td class=\"num-cell\">" + fmtUsd(sn.value) + "</td>", "<td>" + escapeHtml(String(sn.date)) + "</td>", "<td>" + escapeHtml(sn.reason) + "</td>"] }; });
+      body += gridTable(["RPUID", "PRV Value", "Effective Date", "Snapshot Reason"], srows).replace(/class="clickable"/g, "");
+    } else {
+      body += '<div class="grid-wrap" style="padding:16px;color:var(--text-muted);">No snapshot recorded yet.</div>';
+    }
+  }
+
+  var side = sideCardCurrentQueue("prv", rec) + sideCardPreviousQueues(rec) + sideCardSamData(rec, "Current PRV") + sideCardKeyInfo("prv", rec);
+  html += '<div class="tab-content"><div class="form-cols"><div class="form-main">' + body + '</div><div class="side-col">' + side + "</div></div></div>";
+  return html;
+}
+
+/* ===================== Maker mode ===================== */
+function renderMakerTables() {
+  var allTables = D.tableSchema.reference.concat(D.tableSchema.transactional);
+  var sel = allTables.find(function (t) { return t.name === state.makerTable; }) || allTables[0];
+  var html = '<div class="maker-layout">';
+  html += '<div class="maker-list">';
+  html += '<div class="maker-list-group">Reference / Master Data</div>';
+  D.tableSchema.reference.forEach(function (t) { html += '<div class="maker-list-item ' + (state.makerTable === t.name ? "active" : "") + '" onclick="APP.selectMakerTable(\'' + t.name.replace(/'/g, "\\'") + "')\">" + escapeHtml(t.name) + "</div>"; });
+  html += '<div class="maker-list-group">Transactional &amp; Audit</div>';
+  D.tableSchema.transactional.forEach(function (t) { html += '<div class="maker-list-item ' + (state.makerTable === t.name ? "active" : "") + '" onclick="APP.selectMakerTable(\'' + t.name.replace(/'/g, "\\'") + "')\">" + escapeHtml(t.name) + "</div>"; });
+  html += "</div>";
+  html += '<div class="maker-detail"><div class="page-title">' + escapeHtml(sel.name) + '</div><p class="page-sub">Columns configured on this table.</p>';
+  html += '<div class="grid-wrap">' + sel.cols.map(function (c) {
+    var parts = c.split(" (");
+    return '<div class="schema-row"><div class="schema-col-icon">' + escapeHtml((parts[0][0] || "?")) + '</div><div class="schema-col-name">' + escapeHtml(parts[0]) + '</div><div class="schema-col-type">' + escapeHtml(parts[1] ? "(" + parts[1] : "") + "</div></div>";
+  }).join("") + "</div>";
+  var rels = D.relationships.filter(function (r) { return r[0] === sel.name || r[2] === sel.name; });
+  if (rels.length) {
+    html += '<div class="subgrid-title">Relationships</div><div class="grid-wrap">' + rels.map(function (r) {
+      return '<div class="schema-row"><div class="schema-col-name">' + escapeHtml(r[0]) + ' <span class="muted">(' + escapeHtml(r[1]) + ")</span> &rarr; " + escapeHtml(r[2]) + '</div><div class="schema-col-type">' + escapeHtml(r[3]) + "</div></div>";
+    }).join("") + "</div>";
+  }
+  html += "</div></div>";
+  return html;
+}
+
+function renderMakerErd() {
+  var groups = [
+    { title: "Reference / Master Data", cls: "ref", items: ["Product Line", "Asset Line", "CATCODE", "FAC", "ACF Crosswalk", "Escalation Rates", "RPUID"] },
+    { title: "PUC Transactional", cls: "txn", items: ["PUC Change Request", "PUC Queue History", "PUC Cascade Worklist Item"] },
+    { title: "PRV Transactional", cls: "txn", items: ["PRV Change Request", "PRV Queue History", "PRV Snapshot History"] },
+  ];
+  var boxW = 200, boxH = 30, gapY = 10, colGap = 40, padX = 20, padY = 20;
+  var colX = [padX, padX + boxW + colGap, padX + 2 * (boxW + colGap)];
+  var svgH = padY * 2 + Math.max.apply(null, groups.map(function (g) { return g.items.length; })) * (boxH + gapY) + 40;
+  var svgW = colX[2] + boxW + padX;
+  var svg = '<svg viewBox="0 0 ' + svgW + " " + svgH + '" width="100%" style="max-width:900px;display:block;">';
+  groups.forEach(function (g, gi) {
+    svg += '<text x="' + colX[gi] + '" y="' + (padY - 4) + '" class="erd-label">' + escapeHtml(g.title) + "</text>";
+    g.items.forEach(function (item, ii) {
+      var x = colX[gi], y = padY + 10 + ii * (boxH + gapY);
+      svg += '<rect class="erd-box ' + g.cls + '" x="' + x + '" y="' + y + '" width="' + boxW + '" height="' + boxH + '" rx="4"/>';
+      svg += '<text x="' + (x + 10) + '" y="' + (y + boxH / 2 + 4) + '" class="erd-label">' + escapeHtml(item) + "</text>";
+    });
+  });
+  // key cross-cluster arrows: CATCODE -> PUC Change Request, RPUID -> PRV Change Request, PUC Cascade -> PRV Change Request
+  function centerOf(groupIdx, itemName) {
+    var g = groups[groupIdx]; var ii = g.items.indexOf(itemName);
+    var x = colX[groupIdx], y = padY + 10 + ii * (boxH + gapY);
+    return { x: x, y: y, rx: x + boxW, ry: y + boxH / 2 };
+  }
+  var arrows = [
+    [centerOf(0, "CATCODE"), centerOf(1, "PUC Change Request")],
+    [centerOf(0, "RPUID"), centerOf(2, "PRV Change Request")],
+    [centerOf(1, "PUC Cascade Worklist Item"), centerOf(2, "PRV Change Request")],
+  ];
+  arrows.forEach(function (pair) {
+    var a = pair[0], b = pair[1];
+    svg += '<path class="erd-line" d="M' + a.rx + "," + (a.y + boxH / 2) + " C" + (a.rx + 30) + "," + (a.y + boxH / 2) + " " + (b.x - 30) + "," + (b.y + boxH / 2) + " " + b.x + "," + (b.y + boxH / 2) + '" marker-end="url(#arrow)"/>';
+  });
+  svg += '<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#605e5c"/></marker></defs>';
+  svg += "</svg>";
+  var html = '<div class="view-pad"><div class="page-title">Table Relationships</div><p class="page-sub">Key relationships, focused on the PUC&rarr;PRV cascade handoff (Requirement C.4). Full column-level relationships are listed per table under Tables.</p>';
+  html += '<div class="erd-wrap">' + svg + "</div>";
+  html += '<div class="subgrid-title">All Relationships</div><div class="grid-wrap"><table class="data-grid"><thead><tr><th>From</th><th>Cardinality</th><th>To</th><th>Notes</th></tr></thead><tbody>' +
+    D.relationships.map(function (r) { return "<tr><td>" + escapeHtml(r[0]) + "</td><td>" + escapeHtml(r[1]) + "</td><td>" + escapeHtml(r[2]) + "</td><td>" + escapeHtml(r[3]) + "</td></tr>"; }).join("") +
+    "</tbody></table></div>";
+  html += "</div>";
+  return html;
+}
+
+function renderMakerSecurity() {
+  var role = D.securityRoles.find(function (r) { return r.name === state.makerRole; });
+  var html = '<div class="view-pad"><div class="page-title">Security Roles</div><p class="page-sub">Table-level privilege depth by role. Field-level security profiles further restrict review/decision columns (see role description).</p>';
+  html += '<div class="role-select-row"><select onchange="APP.selectMakerRole(this.value)">' +
+    D.securityRoles.map(function (r) { return '<option value="' + escapeHtml(r.name) + '" ' + (r.name === role.name ? "selected" : "") + ">" + escapeHtml(r.name) + "</option>"; }).join("") +
+    '</select><span class="role-desc">' + escapeHtml(role.desc) + "</span></div>";
+  html += '<table class="sec-matrix"><thead><tr><th>Table</th><th>Create</th><th>Read</th><th>Write</th><th>Append</th><th>Assign</th></tr></thead><tbody>';
+  D.secTables.forEach(function (t) {
+    var m = role.matrix[t];
+    html += "<tr><td>" + escapeHtml(t) + "</td>" + ["Create", "Read", "Write", "Append", "Assign"].map(function (p) {
+      return '<td><span class="sec-dot ' + m[p] + '" title="' + m[p] + '">' + (m[p] === "None" ? "" : m[p][0]) + "</span></td>";
+    }).join("") + "</tr>";
+  });
+  html += "</tbody></table>";
+  html += '<div class="sec-legend">' +
+    '<span><i class="sec-dot None" style="width:14px;height:14px;"></i>None</span>' +
+    '<span><i class="sec-dot User" style="width:14px;height:14px;"></i>User (own records)</span>' +
+    '<span><i class="sec-dot BU" style="width:14px;height:14px;"></i>Business Unit (Team)</span>' +
+    '<span><i class="sec-dot Org" style="width:14px;height:14px;"></i>Organization</span>' +
+    "</div>";
+  html += '<p class="view-sub" style="margin-top:14px;">Delete and Share are omitted from this view for legibility — set to None for every role above in the actual solution.</p>';
+  html += "</div>";
+  return html;
+}
+
+function renderMakerRules() {
+  var html = '<div class="view-pad"><div class="page-title">Business Rules</div><p class="page-sub">Client-side form logic. Rules flagged &ldquo;server-side&rdquo; genuinely require Power Automate or a classic synchronous Workflow — Business Rules cannot do those checks natively.</p>';
+  html += D.businessRules.map(function (r) {
+    return '<div class="rule-card"><div class="rule-head"><span class="rule-id">' + escapeHtml(r.id) + '</span><span class="rule-table">' + escapeHtml(r.table) + " &middot; Scope: " + escapeHtml(r.scope) + "</span></div>" +
+      '<div class="rule-line"><span class="rule-tag if">IF</span><span>' + escapeHtml(r.condition) + "</span></div>" +
+      '<div class="rule-line"><span class="rule-tag then">THEN</span><span>' + escapeHtml(r.action) + "</span></div>" +
+      '<div class="rule-mech">Mechanism: ' + escapeHtml(r.mechanism) + "</div></div>";
+  }).join("");
+  html += "</div>";
+  return html;
+}
+
+function renderMakerFlows() {
+  var html = '<div class="view-pad"><div class="page-title">Power Automate (Cloud Flows)</div><p class="page-sub">All connectors used are standard and available in GCC High.</p>';
+  html += D.flows.map(function (f) {
+    return '<div class="flow-card"><div class="flow-head"><span class="flow-name">' + escapeHtml(f.name) + '</span><span class="flow-id">' + escapeHtml(f.id) + "</span></div>" +
+      '<div class="flow-trigger">Trigger: ' + escapeHtml(f.trigger) + "</div>" +
+      '<div class="flow-connectors">' + f.connectors.map(function (c) { return '<span class="flow-connector-chip">' + escapeHtml(c) + "</span>"; }).join("") + "</div>" +
+      '<div class="flow-steps">' + f.steps.map(function (s, i) { return '<div class="flow-step"><div class="flow-step-num">' + (i + 1) + '</div><div class="flow-step-line"></div><div class="flow-step-text">' + escapeHtml(s) + "</div></div>"; }).join("") + "</div>" +
+      "</div>";
+  }).join("");
+  html += "</div>";
+  return html;
+}
+
+function renderMakerEnvVars() {
+  var html = '<div class="view-pad"><div class="page-title">Environment Variables</div><p class="page-sub">Configuration values read by the scheduled flows — never hard-coded (Design Decision D5).</p>';
+  html += '<table class="env-table"><thead><tr><th>Name</th><th>Current Value</th></tr></thead><tbody>' +
+    D.envVars.map(function (e) { return "<tr><td>" + escapeHtml(e.name) + "</td><td>" + escapeHtml(e.value) + "</td></tr>"; }).join("") +
+    "</tbody></table></div>";
+  return html;
+}
+
+/* ===================== Main dispatcher ===================== */
+function renderMain() {
+  if (state.mode === "maker") {
+    if (state.makerView === "tables") return renderMakerTables();
+    if (state.makerView === "erd") return renderMakerErd();
+    if (state.makerView === "security") return renderMakerSecurity();
+    if (state.makerView === "rules") return renderMakerRules();
+    if (state.makerView === "flows") return renderMakerFlows();
+    if (state.makerView === "envvars") return renderMakerEnvVars();
+  }
+  if (state.record) {
+    return state.record.app === "puc" ? renderPucRecord(state.record.id) : renderPrvRecord(state.record.id);
+  }
+  var v = state.view;
+  if (v === "puc-my") return renderMyView("puc");
+  if (v === "prv-my") return renderMyView("prv");
+  if (v === "puc-cascade") return renderCascadeView();
+  if (v === "prv-rpuid") return renderRpuidView();
+  if (v.indexOf("ref-") === 0) return renderRefView(v.slice(4));
+  if (v === "dash-ops") return renderDashOps();
+  if (v === "dash-approval") return renderDashApproval();
+  if (v === "dash-leadership") return renderDashLeadership();
+  var pucQ = D.pucQueues.find(function (q) { return "puc-" + q.key.toLowerCase() === v; });
+  if (pucQ) return renderQueueView("puc", pucQ.key);
+  var prvQ = D.prvQueues.find(function (q) { return "prv-" + q.key.toLowerCase() === v; });
+  if (prvQ) return renderQueueView("prv", prvQ.key);
+  return '<div class="view-pad">View not found.</div>';
+}
+
+/* ===================== Root render ===================== */
+function render() {
+  var root = document.getElementById("appShell");
+  root.innerHTML =
+    renderSuiteHeader() +
+    renderBreadcrumb() +
+    renderCommandBar() +
+    '<div class="app-body">' +
+      (state.mode === "maker" ? renderSitemapMaker() : renderSitemapApp()) +
+      '<div class="main-content">' + renderMain() + "</div>" +
+    "</div>";
+}
+
+document.addEventListener("DOMContentLoaded", render);
+})();
+
+</script>
+</body>
+</html>
